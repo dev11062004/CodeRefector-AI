@@ -68,22 +68,24 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-0/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-surface-2 border border-border-prominent w-full max-w-xl rounded-2xl shadow-card-hover overflow-hidden flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Modal Header */}
-        <div className="p-5 border-b border-border-subtle flex items-center justify-between bg-surface-1/50">
+        <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-brand-500/10 border border-brand-500/25 flex items-center justify-center text-brand-400">
+            <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-600 dark:text-violet-400">
               <FolderGit2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Track a Repository</h3>
-              <p className="text-xs text-slate-400">Enable automated AST rule checking & Groq AI reviews.</p>
+              <h3 className="text-base font-bold text-neutral-900 dark:text-white">Track a Repository</h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                Enable automated AST rule checking &amp; Groq AI reviews.
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surface-3 transition-colors"
+            className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -92,15 +94,15 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
         {/* Modal Body */}
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-400" />
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-500" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Manual Entry */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
               Enter GitHub Repository Name (owner/repo)
             </label>
             <div className="flex gap-2">
@@ -112,7 +114,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleTrack(manualInput);
                 }}
-                className="flex-1 bg-surface-0 border border-border-subtle focus:border-brand-400 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder-slate-500 outline-none transition-colors"
+                className="flex-1 bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:ring-2 focus:ring-violet-500 rounded-xl px-3.5 py-2 text-xs font-mono text-neutral-900 dark:text-white placeholder-neutral-400 outline-none transition-colors"
               />
               <Button
                 variant="primary"
@@ -134,70 +136,70 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
               id="autoWebhook"
               checked={autoWebhook}
               onChange={(e) => setAutoWebhook(e.target.checked)}
-              className="rounded bg-surface-0 border-border-subtle text-brand-500 focus:ring-brand-400 h-4 w-4"
+              className="rounded border-neutral-300 dark:border-neutral-700 text-violet-600 focus:ring-violet-500 h-4 w-4"
             />
-            <label htmlFor="autoWebhook" className="text-xs text-slate-300 select-none">
+            <label htmlFor="autoWebhook" className="text-xs text-neutral-600 dark:text-neutral-300 select-none">
               Automatically install webhook on GitHub via API (requires repo admin token)
             </label>
           </div>
 
           {/* User GitHub Repos Catalog */}
-          <div className="pt-3 border-t border-border-subtle">
+          <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-300">
+              <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                 Or choose from your GitHub repositories
               </span>
-              {loading && <RefreshCw className="w-3.5 h-3.5 text-brand-400 animate-spin" />}
+              {loading && <RefreshCw className="w-3.5 h-3.5 text-violet-500 animate-spin" />}
             </div>
 
             {repos.length > 0 && (
               <div className="relative mb-3">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Filter your repositories..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-surface-0 border border-border-subtle focus:border-brand-400 rounded-xl pl-9 pr-3.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none transition-colors"
+                  className="w-full bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:ring-2 focus:ring-violet-500 rounded-xl pl-9 pr-3.5 py-1.5 text-xs text-neutral-900 dark:text-white placeholder-neutral-400 outline-none transition-colors"
                 />
               </div>
             )}
 
             <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
               {loading && repos.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div className="py-6 text-center text-xs text-neutral-500 dark:text-neutral-400">
                   Loading your GitHub repositories...
                 </div>
               ) : filteredRepos.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-500 bg-surface-0/50 rounded-xl border border-border-subtle">
+                <div className="py-6 text-center text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-950/60 rounded-xl border border-neutral-200 dark:border-neutral-800">
                   No repositories found. Ensure you are signed in with GitHub or enter the repo name manually above.
                 </div>
               ) : (
                 filteredRepos.map((repo) => (
                   <div
                     key={repo.id}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-surface-0 hover:bg-surface-3/70 border border-border-subtle transition-colors"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-950/70 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 transition-colors"
                   >
                     <div className="min-w-0 pr-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-mono font-semibold text-slate-200 truncate">
+                        <span className="text-xs font-mono font-semibold text-neutral-900 dark:text-neutral-200 truncate">
                           {repo.full_name}
                         </span>
                         {repo.private && (
-                          <span className="text-[10px] bg-surface-2 text-slate-400 px-1.5 py-0.2 rounded border border-border-subtle">
+                          <span className="text-[10px] bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 px-1.5 py-0.5 rounded border border-neutral-300 dark:border-neutral-700">
                             Private
                           </span>
                         )}
                       </div>
                       {repo.description && (
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
                           {repo.description}
                         </p>
                       )}
                     </div>
 
                     {repo.is_tracked ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md flex-shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md flex-shrink-0">
                         <Check className="w-3 h-3" />
                         Tracked
                       </span>
@@ -220,7 +222,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t border-border-subtle bg-surface-1/50 flex justify-end">
+        <div className="p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/50 flex justify-end">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
           </Button>

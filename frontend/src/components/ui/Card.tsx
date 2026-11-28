@@ -1,9 +1,10 @@
 import React from 'react';
+import { twMerge } from 'tailwind-merge';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   elevation?: 'flat' | 'default' | 'elevated' | 'glass';
   interactive?: boolean;
-  glow?: 'none' | 'sky' | 'indigo' | 'rose';
+  glow?: 'none' | 'sky' | 'violet' | 'indigo' | 'rose';
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -15,26 +16,33 @@ export const Card: React.FC<CardProps> = ({
   ...props
 }) => {
   const elevationClasses = {
-    flat: 'bg-surface-1 border border-border-subtle',
-    default: 'bg-surface-1/90 border border-border-subtle shadow-card',
-    elevated: 'bg-surface-2 border border-border-prominent shadow-card',
-    glass: 'bg-surface-1/70 backdrop-blur-xl border border-border-subtle shadow-card',
+    flat: 'bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800',
+    default: 'bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-sm',
+    elevated: 'bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-md',
+    glass: 'bg-white/80 dark:bg-neutral-900/75 backdrop-blur-md border border-neutral-200 dark:border-neutral-800 shadow-sm',
   };
 
   const interactiveClasses = interactive
-    ? 'hover:border-border-prominent hover:bg-surface-1 hover:shadow-card-hover transition-all duration-200 cursor-pointer'
+    ? 'hover:shadow-md hover:border-violet-300 dark:hover:border-violet-700 transition-all duration-200 cursor-pointer'
     : '';
 
   const glowClasses = {
     none: '',
-    sky: 'hover:border-brand-400/40 hover:shadow-glow-sky',
-    indigo: 'hover:border-indigo-500/40 hover:shadow-glow-indigo',
-    rose: 'hover:border-rose-500/40 hover:shadow-glow-rose',
+    sky: 'hover:border-violet-300 dark:hover:border-violet-700',
+    violet: 'hover:border-violet-400 dark:hover:border-violet-600',
+    indigo: 'hover:border-indigo-400 dark:hover:border-indigo-600',
+    rose: 'hover:border-rose-400 dark:hover:border-rose-600',
   };
 
   return (
     <div
-      className={`rounded-2xl overflow-hidden ${elevationClasses[elevation]} ${interactiveClasses} ${glowClasses[glow]} ${className}`}
+      className={twMerge(
+        'rounded-2xl overflow-hidden',
+        elevationClasses[elevation],
+        interactiveClasses,
+        glowClasses[glow],
+        className
+      )}
       {...props}
     >
       {children}

@@ -57,7 +57,7 @@ export interface MCPExecuteResponse {
   result: any;
 }
 
-const API_BASE = '/api/v1/mcp';
+const API_BASE = `${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/mcp`;
 
 async function fetchMCP<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem('AUTH_TOKEN') || localStorage.getItem('DASHBOARD_API_TOKEN');

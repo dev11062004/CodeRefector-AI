@@ -3,9 +3,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.db.session import init_db
+from app.db.session import init_db, SessionLocal
 from app.api.v1.router import api_v1_router
 from app.mcp.server import mcp_server
+from app.services.rag.indexer import rag_indexer
 
 logging.basicConfig(
     level=logging.DEBUG if settings.DEBUG else logging.INFO,
@@ -16,9 +17,15 @@ logger = logging.getLogger("coderefactor")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure tables exist
+    # Startup: ensure tables exist and seed RAG historical memory
     logger.info("Initializing CodeRefactor AI database...")
     init_db()
+    try:
+        with SessionLocal() as db:
+            indexed = rag_indexer.reindex_all_findings(db)
+            logger.info(f"Indexed {indexed} historical findings into RAG vector store.")
+    except Exception as e:
+        logger.warning(f"Startup RAG historical reindex skipped: {e}")
     logger.info("Database initialized successfully.")
     yield
     # Shutdown

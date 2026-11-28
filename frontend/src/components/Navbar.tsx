@@ -10,17 +10,30 @@ import {
   Github,
   User as UserIcon,
   ChevronDown,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { TrackRepoModal } from './TrackRepoModal';
 import { Button } from './ui/Button';
+import { AnimatedThemeToggler } from './ui/AnimatedThemeToggler';
 
 export const Navbar: React.FC = () => {
   const { user, loginWithGitHub, logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -32,190 +45,299 @@ export const Navbar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const isDashboardActive = location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/repos') || location.pathname.startsWith('/pulls');
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setDropdownOpen(false);
+  }, [location.pathname]);
+
+  const isDashboardActive =
+    location.pathname.startsWith('/dashboard') ||
+    location.pathname.startsWith('/repos') ||
+    location.pathname.startsWith('/pulls');
   const isRagActive = location.pathname.startsWith('/rag');
   const isMcpActive = location.pathname.startsWith('/mcp');
 
+  const landingNavItems = [
+    { name: 'Review Deck', href: '#deck' },
+    { name: 'Features', href: '#features' },
+    { name: 'How It Works', href: '#architecture' },
+    { name: 'FAQ', href: '#faq' },
+  ];
+
   return (
     <>
-      <header className="border-b border-border-subtle bg-surface-0/80 backdrop-blur-xl sticky top-0 z-40 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          {/* Brand Logo */}
-          <div className="flex items-center space-x-6">
-            <Link to="/" className="flex items-center space-x-3 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 via-brand-500 to-indigo-600 flex items-center justify-center shadow-glow-sky group-hover:scale-105 transition-transform duration-200">
-                <GitPullRequest className="w-5 h-5 text-white" />
+      <nav className="fixed z-40 w-full px-4 top-0">
+        <div
+          className={`mx-auto mt-3 px-4 sm:px-6 transition-all duration-300 rounded-full ${
+            isScrolled
+              ? 'bg-white/85 dark:bg-neutral-950/85 max-w-4xl border border-neutral-200/80 dark:border-neutral-800 backdrop-blur-xl shadow-lg'
+              : 'max-w-6xl bg-white/60 dark:bg-neutral-950/50 border border-neutral-200/60 dark:border-neutral-800/70 backdrop-blur-md'
+          }`}
+        >
+          <div className="relative flex items-center justify-between py-2.5">
+            {/* Brand Logo */}
+            <Link to="/" className="flex items-center space-x-2.5 group">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/20 group-hover:scale-105 transition-transform duration-200">
+                <GitPullRequest className="w-5 h-5" />
               </div>
-              <div>
-                <div className="flex items-center space-x-1.5">
-                  <span className="text-base font-bold text-white tracking-tight">
-                    CodeRefactor
-                  </span>
-                  <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.2 rounded bg-brand-500/15 text-brand-300 border border-brand-500/30">
-                    AI
-                  </span>
-                </div>
-                <span className="block text-[10px] text-slate-400 font-mono tracking-wider">
-                  AST + AI Review
+              <div className="flex items-center gap-1.5">
+                <span className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white tracking-tight">
+                  CodeRefactor
+                </span>
+                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
+                  AI
                 </span>
               </div>
             </Link>
 
-            {/* Navigation Links - Only available when signed in with GitHub */}
-            {user && (
-              <nav className="hidden md:flex items-center space-x-1 pl-4 border-l border-border-subtle">
+            {/* Center Nav Links */}
+            {user ? (
+              <div className="hidden lg:flex items-center space-x-1">
                 <Link
                   to="/dashboard"
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     isDashboardActive
-                      ? 'bg-surface-2 text-white border border-border-prominent shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-1'
+                      ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300 font-semibold'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400'
                   }`}
                 >
-                  <FolderGit2 className="w-3.5 h-3.5 text-brand-400" />
+                  <FolderGit2 className="w-3.5 h-3.5" />
                   <span>Repositories</span>
                 </Link>
 
                 <Link
                   to="/rag"
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     isRagActive
-                      ? 'bg-surface-2 text-white border border-border-prominent shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-1'
+                      ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300 font-semibold'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400'
                   }`}
                 >
-                  <BrainCircuit className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Knowledge Base (RAG)</span>
+                  <BrainCircuit className="w-3.5 h-3.5" />
+                  <span>Knowledge Base</span>
                 </Link>
 
                 <Link
                   to="/mcp"
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     isMcpActive
-                      ? 'bg-surface-2 text-white border border-border-prominent shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-1'
+                      ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300 font-semibold'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400'
                   }`}
                 >
-                  <Cpu className="w-3.5 h-3.5 text-emerald-400" />
+                  <Cpu className="w-3.5 h-3.5" />
                   <span>MCP Hub</span>
-                  <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold uppercase">
-                    v2
-                  </span>
                 </Link>
-              </nav>
+              </div>
+            ) : (
+              <div className="hidden lg:flex items-center space-x-7">
+                <ul className="flex gap-7 text-sm font-medium">
+                  {landingNavItems.map((item) => (
+                    <li key={item.name}>
+                      <a
+                        href={item.href}
+                        className="text-neutral-600 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400 duration-150 transition-colors"
+                      >
+                        {item.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-          </div>
 
+            {/* Right Controls */}
+            <div className="flex items-center space-x-2.5">
+              <AnimatedThemeToggler className="p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition-colors" />
 
-          {/* Action / Auth Controls */}
-          <div className="flex items-center space-x-3">
-            {user ? (
-              <>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setModalOpen(true)}
-                  icon={<Plus className="w-3.5 h-3.5" />}
-                >
-                  <span className="hidden sm:inline">Track Repo</span>
-                  <span className="sm:hidden">Track</span>
-                </Button>
-
-                {/* User Dropdown */}
-                <div className="relative" ref={dropdownRef}>
-                  <button
-                    onClick={() => setDropdownOpen(!dropdownOpen)}
-                    className="flex items-center space-x-2 p-1.5 rounded-xl bg-surface-1 hover:bg-surface-2 border border-border-subtle hover:border-border-prominent transition-all duration-200"
+              {user ? (
+                <>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setModalOpen(true)}
+                    className="rounded-full h-9 px-3.5 text-xs font-semibold hidden sm:inline-flex"
+                    icon={<Plus className="w-3.5 h-3.5" />}
                   >
-                    {user.avatar_url ? (
-                      <img
-                        src={user.avatar_url}
-                        alt={user.username}
-                        className="w-6 h-6 rounded-lg object-cover border border-border-subtle"
-                      />
-                    ) : (
-                      <div className="w-6 h-6 rounded-lg bg-surface-2 flex items-center justify-center text-slate-400">
-                        <UserIcon className="w-3.5 h-3.5" />
+                    Track Repo
+                  </Button>
+
+                  {/* User Dropdown */}
+                  <div className="relative" ref={dropdownRef}>
+                    <button
+                      onClick={() => setDropdownOpen(!dropdownOpen)}
+                      className="flex items-center space-x-2 p-1 pr-2.5 rounded-full bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 transition-all duration-200"
+                    >
+                      {user.avatar_url ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.username}
+                          className="w-6 h-6 rounded-full object-cover border border-neutral-200 dark:border-neutral-700"
+                        />
+                      ) : (
+                        <div className="w-6 h-6 rounded-full bg-violet-100 dark:bg-violet-900/50 flex items-center justify-center text-violet-600 dark:text-violet-300">
+                          <UserIcon className="w-3.5 h-3.5" />
+                        </div>
+                      )}
+                      <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 hidden sm:inline">
+                        @{user.username}
+                      </span>
+                      <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
+                    </button>
+
+                    {dropdownOpen && (
+                      <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-xl py-2 z-50">
+                        <div className="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
+                          <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate">
+                            {user.name || user.username}
+                          </p>
+                          <p className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 truncate">
+                            @{user.username}
+                          </p>
+                        </div>
+
+                        <div className="py-1">
+                          <Link
+                            to="/dashboard"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center px-4 py-2 text-xs text-neutral-700 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                          >
+                            <FolderGit2 className="w-3.5 h-3.5 mr-2.5 text-violet-500" />
+                            <span>Tracked Repositories</span>
+                          </Link>
+                          <Link
+                            to="/rag"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center px-4 py-2 text-xs text-neutral-700 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                          >
+                            <BrainCircuit className="w-3.5 h-3.5 mr-2.5 text-indigo-500" />
+                            <span>Knowledge Base (RAG)</span>
+                          </Link>
+                          <Link
+                            to="/mcp"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center px-4 py-2 text-xs text-neutral-700 dark:text-neutral-300 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                          >
+                            <Cpu className="w-3.5 h-3.5 mr-2.5 text-emerald-500" />
+                            <span>MCP Hub &amp; Playground</span>
+                          </Link>
+                        </div>
+
+                        <div className="pt-1 border-t border-neutral-200 dark:border-neutral-800">
+                          <button
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              logout();
+                            }}
+                            className="flex w-full items-center px-4 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          >
+                            <LogOut className="w-3.5 h-3.5 mr-2.5" />
+                            <span>Sign Out</span>
+                          </button>
+                        </div>
                       </div>
                     )}
-                    <span className="text-xs font-semibold text-slate-200 hidden sm:inline">
-                      @{user.username}
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-
-                  {/* Dropdown Menu */}
-                  {dropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-surface-2 border border-border-prominent shadow-card-hover py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                      <div className="px-4 py-2 border-b border-border-subtle">
-                        <p className="text-xs font-semibold text-white truncate">
-                          {user.name || user.username}
-                        </p>
-                        <p className="text-[11px] font-mono text-slate-400 truncate">
-                          @{user.username}
-                        </p>
-                      </div>
-
-                      <div className="py-1">
-                        <Link
-                          to="/dashboard"
-                          onClick={() => setDropdownOpen(false)}
-                          className="flex items-center px-4 py-2 text-xs text-slate-300 hover:text-white hover:bg-surface-3 transition-colors"
-                        >
-                          <GitPullRequest className="w-3.5 h-3.5 mr-2.5 text-brand-400" />
-                          <span>Tracked Repositories</span>
-                        </Link>
-                        <Link
-                          to="/rag"
-                          onClick={() => setDropdownOpen(false)}
-                          className="flex items-center px-4 py-2 text-xs text-slate-300 hover:text-white hover:bg-surface-3 transition-colors"
-                        >
-                          <BrainCircuit className="w-3.5 h-3.5 mr-2.5 text-purple-400" />
-                          <span>Knowledge Base (RAG)</span>
-                        </Link>
-                        <Link
-                          to="/mcp"
-                          onClick={() => setDropdownOpen(false)}
-                          className="flex items-center px-4 py-2 text-xs text-slate-300 hover:text-white hover:bg-surface-3 transition-colors"
-                        >
-                          <Cpu className="w-3.5 h-3.5 mr-2.5 text-emerald-400" />
-                          <span>MCP Hub & Playground</span>
-                        </Link>
-                      </div>
-
-                      <div className="pt-1 border-t border-border-subtle">
-                        <button
-                          onClick={() => {
-                            setDropdownOpen(false);
-                            logout();
-                          }}
-                          className="flex w-full items-center px-4 py-2 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
-                        >
-                          <LogOut className="w-3.5 h-3.5 mr-2.5" />
-                          <span>Sign Out</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center space-x-2">
-
+                  </div>
+                </>
+              ) : (
                 <Button
                   variant="primary"
                   size="sm"
                   onClick={loginWithGitHub}
+                  className="rounded-full h-9 px-4 text-xs font-semibold hidden sm:inline-flex"
                   icon={<Github className="w-3.5 h-3.5" />}
                 >
-                  <span className="hidden sm:inline">Sign in with GitHub</span>
-                  <span className="sm:hidden">Sign In</span>
+                  Sign in with GitHub
                 </Button>
-              </div>
-            )}
+              )}
+
+              {/* Mobile Toggle */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
+                className="relative p-2 rounded-lg text-neutral-700 dark:text-neutral-300 lg:hidden"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </div>
           </div>
+
+          {/* Mobile Dropdown */}
+          {mobileMenuOpen && (
+            <div className="lg:hidden py-4 border-t border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-xl rounded-2xl p-4 shadow-xl mb-2">
+              {user ? (
+                <div className="space-y-2">
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:text-violet-600"
+                  >
+                    Repositories
+                  </Link>
+                  <Link
+                    to="/rag"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:text-violet-600"
+                  >
+                    Knowledge Base (RAG)
+                  </Link>
+                  <Link
+                    to="/mcp"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:text-violet-600"
+                  >
+                    MCP Hub &amp; Playground
+                  </Link>
+                  <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setModalOpen(true);
+                      }}
+                      className="w-full rounded-xl"
+                      icon={<Plus className="w-3.5 h-3.5" />}
+                    >
+                      Track Repository
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <ul className="space-y-2.5 text-sm font-medium">
+                    {landingNavItems.map((item) => (
+                      <li key={item.name}>
+                        <a
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block py-1 text-neutral-700 dark:text-neutral-300 hover:text-violet-600"
+                        >
+                          {item.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        loginWithGitHub();
+                      }}
+                      className="w-full rounded-xl"
+                      icon={<Github className="w-3.5 h-3.5" />}
+                    >
+                      Sign in with GitHub
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      </header>
+      </nav>
 
       {/* Track Repo Modal */}
       <TrackRepoModal

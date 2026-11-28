@@ -23,7 +23,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
   return (
     <div
-      className={`animate-pulse bg-surface-2/60 border border-border-subtle ${variantStyles[variant]} ${className}`}
+      className={`animate-pulse bg-neutral-200/70 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-800 ${variantStyles[variant]} ${className}`}
       style={{ width, height, ...style }}
       {...props}
     />

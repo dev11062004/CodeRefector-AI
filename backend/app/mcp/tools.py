@@ -272,7 +272,7 @@ def register_tools(server: Any) -> None:
                     "line_number": s.line_number,
                     "rule_id": s.rule_id,
                     "explanation": s.explanation,
-                    "suggested_code": s.suggested_code,
+                    "suggested_code": s.suggestion_code,
                 }
                 for s in response.inline_suggestions
             ],

@@ -103,7 +103,10 @@ def run_pr_benchmark(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any
 
     return {
         "message": "Benchmark execution completed successfully",
+        "id": benchmark.id,
         "benchmark_id": benchmark.id,
+        "pr_id": benchmark.pr_id,
+        "commit_sha": benchmark.commit_sha,
         "status": benchmark.status,
         "pr_latency_ms": benchmark.pr_latency_ms,
         "base_latency_ms": benchmark.base_latency_ms,
@@ -111,6 +114,8 @@ def run_pr_benchmark(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any
         "pr_memory_mb": benchmark.pr_memory_mb,
         "base_memory_mb": benchmark.base_memory_mb,
         "memory_change_pct": benchmark.memory_change_pct,
+        "cpu_usage_pct": benchmark.cpu_usage_pct,
+        "test_cases_count": benchmark.test_cases_count,
         "regression_detected": benchmark.regression_detected,
         "summary_verdict": benchmark.summary_verdict,
         "suites": data["suite_details"],

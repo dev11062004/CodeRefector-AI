@@ -122,10 +122,17 @@ async def execute_mcp_tool(req: ToolExecuteRequest):
     try:
         call_res = await mcp_server.call_tool(req.tool_name, req.arguments)
 
-        # Attempt to parse output content as JSON if available
+        # Extract full structured output (supports list-returning tools & empty lists)
+        structured = getattr(call_res, "structured_content", None)
         parsed_content = None
         raw_text = ""
-        if call_res.content and len(call_res.content) > 0:
+        if isinstance(structured, dict) and "result" in structured:
+            parsed_content = structured["result"]
+            if call_res.content and len(call_res.content) == 1:
+                raw_text = call_res.content[0].text
+            else:
+                raw_text = json.dumps(parsed_content, indent=2)
+        elif call_res.content and len(call_res.content) > 0:
             raw_text = call_res.content[0].text
             try:
                 parsed_content = json.loads(raw_text)
@@ -137,7 +144,7 @@ async def execute_mcp_tool(req: ToolExecuteRequest):
             "tool_name": req.tool_name,
             "arguments": req.arguments,
             "raw_text": raw_text,
-            "result": parsed_content if parsed_content is not None else getattr(call_res, "structured_content", None),
+            "result": parsed_content if parsed_content is not None else structured,
         }
     except Exception as e:
         logger.exception("Error executing MCP tool '%s'", req.tool_name)

@@ -18,8 +18,8 @@ def list_repositories(
     """List tracked repositories. If user is authenticated, only returns repositories tracked by that user."""
     query = db.query(Repository)
     if current_user:
-        # Show repositories tracked by this user
-        query = query.filter(Repository.user_id == current_user.id)
+        # Show repositories tracked by this user as well as shared/demo repositories
+        query = query.filter(or_(Repository.user_id == current_user.id, Repository.user_id.is_(None)))
 
     repos = query.order_by(Repository.full_name.asc()).all()
     results = []

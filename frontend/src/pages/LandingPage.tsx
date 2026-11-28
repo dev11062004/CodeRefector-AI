@@ -3,7 +3,6 @@ import { useAuth } from '../context/AuthContext';
 import {
   Zap,
   Github,
-  GitPullRequest,
   CheckCircle2,
   Code2,
   Sparkles,
@@ -11,359 +10,470 @@ import {
   Copy,
   Check,
   Cpu,
-  Clock,
   ShieldAlert,
+  ArrowRight,
+  BrainCircuit,
+  Gauge,
+  GitMerge,
+  Terminal,
+  Plus,
+  HelpCircle,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { ShimmerButton } from '../components/ui/ShimmerButton';
 import { SeverityBadge } from '../components/SeverityBadge';
 
 export const LandingPage: React.FC = () => {
-  const { loginWithGitHub } = useAuth();
+  const { loginWithGitHub, loginDemo } = useAuth();
   const [copiedCode, setCopiedCode] = useState(false);
+  const [deckSubView, setDeckSubView] = useState<'review' | 'rules' | 'benchmarks' | 'mcp'>('review');
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const copyPatchCode = () => {
-    navigator.clipboard.writeText(`event_data = json.loads(raw_payload)`);
+    navigator.clipboard?.writeText(`event_data = json.loads(raw_payload)`).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
+  const features = [
+    {
+      title: 'Deterministic AST Rules',
+      description:
+        'Detects SQL injection, dynamic eval/exec, hardcoded credentials, and JS/TS XSS sinks using Python AST and @babel/parser.',
+      icon: <Code2 className="w-6 h-6 text-violet-500" />,
+      badge: 'AST Engine',
+    },
+    {
+      title: 'Groq Cloud AI Reviews',
+      description:
+        'High-speed LLM inference generates executive risk summaries and exact line-level code patches grounded in project context.',
+      icon: <Zap className="w-6 h-6 text-indigo-500" />,
+      badge: 'Groq AI',
+    },
+    {
+      title: 'RAG Knowledge Memory',
+      description:
+        'Vector embeddings index authoritative rule standards and past accepted PR fixes to eliminate noisy false positives.',
+      icon: <BrainCircuit className="w-6 h-6 text-purple-500" />,
+      badge: 'Vector RAG',
+    },
+    {
+      title: 'Sandboxed Benchmarks',
+      description:
+        'Measures base vs. PR execution latency (ms) and peak RSS memory (MB) to catch performance regressions pre-merge.',
+      icon: <Gauge className="w-6 h-6 text-amber-500" />,
+      badge: 'Profiler',
+    },
+    {
+      title: 'Zero-Tolerance Auto-Merge',
+      description:
+        'Enforces a strict 0-defect quality gate across Critical, High, Medium, and Low findings with audited override controls.',
+      icon: <GitMerge className="w-6 h-6 text-emerald-500" />,
+      badge: 'Quality Gate',
+    },
+    {
+      title: 'Model Context Protocol (MCP)',
+      description:
+        'Exposes 7 tools, 5 resources, and 3 prompts over stdio and SSE so Claude Desktop, Cursor, and IDEs can audit live code.',
+      icon: <Cpu className="w-6 h-6 text-blue-500" />,
+      badge: 'MCP v2',
+    },
+  ];
+
+  const steps = [
+    {
+      num: '01',
+      icon: <Terminal className="w-5 h-5 text-indigo-500" />,
+      title: 'Connect Repository',
+      desc: 'Sign in with GitHub or Demo Access and select your repository to enable webhook and sync tracking.',
+    },
+    {
+      num: '02',
+      icon: <ShieldAlert className="w-5 h-5 text-violet-500" />,
+      title: 'Run AST + RAG Inspection',
+      desc: 'Python AST & @babel/parser scan changed files while RAG retrieves matching rule guidelines and precedents.',
+    },
+    {
+      num: '03',
+      icon: <Zap className="w-5 h-5 text-emerald-500" />,
+      title: 'AI Patch & Benchmark',
+      desc: 'Groq AI synthesizes concrete inline fixes alongside sandboxed runtime latency and memory telemetry.',
+    },
+    {
+      num: '04',
+      icon: <GitMerge className="w-5 h-5 text-amber-500" />,
+      title: 'Verify Gate & Merge',
+      desc: 'SHA-256 deduplication prevents comment spam while the zero-tolerance gate approves clean pull requests.',
+    },
+  ];
+
+  const faqs = [
+    {
+      icon: Sparkles,
+      title: 'What is CodeRefactor AI?',
+      content:
+        'CodeRefactor AI is an automated PR review, static analysis, RAG knowledge retrieval, and runtime performance benchmarking platform built for modern engineering teams.',
+    },
+    {
+      icon: Code2,
+      title: 'How does it prevent false positives and duplicate PR comments?',
+      content:
+        'Deterministic AST analyzers (Python ast and Node.js @babel/parser) validate syntax trees directly, while SHA-256 fingerprinting ensures identical review comments are never posted twice on PR updates.',
+    },
+    {
+      icon: Cpu,
+      title: 'How does Model Context Protocol (MCP) integration work?',
+      content:
+        'The backend mounts an MCP server over both local stdio and remote SSE (/mcp/sse), exposing 7 executable analysis tools, 5 read-only URIs, and 3 review prompts for Claude Desktop, Cursor, and Antigravity IDE.',
+    },
+    {
+      icon: Lock,
+      title: 'Can I test the full platform without GitHub OAuth?',
+      content:
+        'Yes. Click "Try Instant Demo" to explore pre-seeded repositories, pull requests, findings, analytics charts, RAG semantic search, and the interactive MCP Playground immediately.',
+    },
+  ];
+
   return (
-    <div className="relative min-h-screen bg-surface-0 text-slate-100 overflow-hidden bg-grid-pattern">
-      {/* Background Ambient Glow Orbs */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-radial-gradient pointer-events-none -z-10" />
-      <div className="absolute top-1/4 -left-48 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute top-1/3 -right-48 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
-
-      {/* 1. HERO SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 text-center">
-        {/* Release / Model Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-1/90 border border-border-subtle text-xs font-medium text-slate-300 shadow-card mb-8 animate-fade-in hover:border-border-prominent transition-all">
-          <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-400"></span>
-          </span>
-          <span className="font-semibold text-brand-300">CodeRefactor AI v1.0</span>
-          <span className="text-slate-600">•</span>
-          <span className="text-slate-400">Deterministic AST Rules + Groq Cloud LLMs</span>
-        </div>
-
-        {/* Hero Title */}
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.08] max-w-4xl mx-auto">
-          Automated Code Reviews with{' '}
-          <span className="text-gradient">
-            Static AST & Instant AI
-          </span>
-        </h1>
-
-        {/* Hero Subtitle */}
-        <p className="mt-6 text-base sm:text-lg lg:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed font-normal">
-          Intercept GitHub Pull Requests, detect critical vulnerabilities and anti-patterns with deterministic AST inspection, and receive verified inline code patches in under 3 seconds.
-        </p>
-
-        {/* Hero CTAs */}
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button
-            variant="glow"
-            size="lg"
-            onClick={loginWithGitHub}
-            icon={<Github className="w-4 h-4" />}
-          >
-            Start with GitHub Free
-          </Button>
-        </div>
-
-
-        {/* Trust Badges */}
-        <div className="mt-12 pt-8 border-t border-border-subtle flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>Zero-Config SQLite & Postgres</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-brand-400" />
-            <span>High-Speed Llama 3.3 70B & 8B</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-indigo-400" />
-            <span>Constant-Time HMAC Security</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. INTERACTIVE DEMO PREVIEW CARD */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Card
-          elevation="glass"
-          className="border-border-prominent shadow-glow-indigo overflow-hidden p-0"
-        >
-          {/* Mock Window Top Bar */}
-          <div className="px-5 py-3.5 bg-surface-2 border-b border-border-subtle flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 rounded-full bg-rose-500/80" />
-              <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-              <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
-              <span className="text-xs font-mono text-slate-400 pl-2">
-                pull-requests #42 — app/auth.py
-              </span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/25">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                1 Security Finding Flagged
-              </span>
-            </div>
+    <div className="bg-neutral-50/50 dark:bg-black text-neutral-900 dark:text-neutral-100 transition-colors">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-32 sm:pt-36">
+        {/* 1. HERO SECTION */}
+        <section className="relative text-center">
+          <div className="flex items-center justify-center">
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-4 py-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300 backdrop-blur-sm">
+              <Sparkles className="w-3.5 h-3.5 text-violet-500" />
+              AST Static Rules + RAG + Groq Cloud AI
+            </span>
           </div>
 
-          <div className="p-6 sm:p-8 space-y-6">
-            {/* PR Header Meta */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-subtle">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm font-bold text-brand-400">#42</span>
-                  <h3 className="text-base font-bold text-white">
-                    Refactor webhook signature and payload loader
-                  </h3>
-                </div>
-                <p className="text-xs text-slate-400 mt-1">
-                  Opened by <span className="text-slate-200 font-medium">@octodev</span> • AST analyzed in 14ms
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <SeverityBadge severity="critical" />
-                <span className="text-xs font-mono text-slate-400 bg-surface-2 px-2.5 py-1 rounded-md border border-border-subtle">
-                  Rule: SEC001
-                </span>
-              </div>
-            </div>
+          <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-white sm:text-6xl max-w-4xl mx-auto leading-[1.15]">
+            Ship cleaner code with{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-500">
+              automated AI reviews
+            </span>
+            .
+          </h1>
 
-            {/* AI Review Summary Box */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-surface-2 to-indigo-950/30 border border-indigo-500/25 text-xs text-slate-300 space-y-2">
-              <div className="flex items-center space-x-2 text-indigo-400 font-semibold">
-                <Sparkles className="w-4 h-4" />
-                <span>AI Automated Summary & Risk Assessment</span>
-              </div>
-              <p className="leading-relaxed">
-                <strong className="text-white">Security Vulnerability Detected:</strong> Line 24 utilizes <code className="text-rose-300 bg-rose-500/10 px-1 py-0.5 rounded font-mono">eval()</code> on unauthenticated JSON webhook payloads, presenting a Critical Remote Code Execution (RCE) vector.
-              </p>
-            </div>
-
-            {/* Inline Code Diff Preview */}
-            <div className="rounded-xl border border-border-subtle bg-surface-0 font-mono text-xs overflow-x-auto">
-              <div className="px-4 py-2 bg-surface-2/60 border-b border-border-subtle text-[11px] text-slate-400 flex items-center justify-between">
-                <span>app/auth.py (Lines 22-26)</span>
-                <span className="text-slate-500">Python 3.11</span>
-              </div>
-              <div className="p-4 space-y-1">
-                <div className="text-slate-500">22   def process_github_event(raw_payload: bytes):</div>
-                <div className="text-slate-500">23       # Decode JSON payload</div>
-                <div className="bg-rose-500/15 text-rose-300 -mx-4 px-4 py-1 flex items-center justify-between border-l-2 border-rose-500">
-                  <span>24 -     event_data = eval(raw_payload)</span>
-                  <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">Dynamic Execution Risk</span>
-                </div>
-                <div className="bg-emerald-500/15 text-emerald-300 -mx-4 px-4 py-1 flex items-center justify-between border-l-2 border-emerald-500">
-                  <span>25 +     event_data = json.loads(raw_payload)</span>
-                  <button
-                    onClick={copyPatchCode}
-                    className="text-[10px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-500/20 px-2 py-0.5 rounded transition-colors"
-                  >
-                    {copiedCode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    <span>{copiedCode ? 'Copied' : 'Copy Fix'}</span>
-                  </button>
-                </div>
-                <div className="text-slate-500">26       return event_data</div>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </section>
-
-      {/* 3. METRICS / DATA PERFORMANCE RIBBON */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <Card elevation="default" className="p-5 text-center">
-            <div className="w-8 h-8 rounded-lg bg-brand-500/10 border border-brand-500/25 flex items-center justify-center text-brand-400 mx-auto mb-2">
-              <Clock className="w-4 h-4" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-              &lt; 2.8s
-            </div>
-            <div className="text-xs text-slate-400 mt-1 font-medium">
-              Average AI Review Latency
-            </div>
-          </Card>
-
-          <Card elevation="default" className="p-5 text-center">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400 mx-auto mb-2">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-              10+
-            </div>
-            <div className="text-xs text-slate-400 mt-1 font-medium">
-              Deterministic AST Rule Checkers
-            </div>
-          </Card>
-
-          <Card elevation="default" className="p-5 text-center">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mx-auto mb-2">
-              <Lock className="w-4 h-4" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono">
-              0
-            </div>
-            <div className="text-xs text-slate-400 mt-1 font-medium">
-              Duplicate Comments (SHA-256 Hashing)
-            </div>
-          </Card>
-
-          <Card elevation="default" className="p-5 text-center">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 mx-auto mb-2">
-              <Cpu className="w-4 h-4" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono">
-              100%
-            </div>
-            <div className="text-xs text-slate-400 mt-1 font-medium">
-              HMAC-SHA256 Webhook Verification
-            </div>
-          </Card>
-        </div>
-      </section>
-
-      {/* 4. FEATURE HIGHLIGHTS SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-border-subtle">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Engineered for Developer Velocity & High Signal
-          </h2>
-          <p className="text-sm text-slate-400 mt-2">
-            Every component is purpose-built to deliver pinpoint code intelligence without creating noisy PR comment spam.
+          <p className="mt-5 text-base sm:text-lg leading-relaxed text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+            Intercept GitHub Pull Requests, catch critical vulnerabilities with deterministic AST inspection, benchmark runtime latency, and get inline patches in seconds.
           </p>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card elevation="default" interactive glow="sky" className="p-6">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/25 flex items-center justify-center text-brand-400 mb-4">
-              <Code2 className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white mb-1.5">AST Static Rules</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Detects SQL injections, hardcoded secrets, unsafe deserialization, and mutable default arguments before code merges.
-            </p>
-          </Card>
-
-          <Card elevation="default" interactive glow="indigo" className="p-6">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400 mb-4">
-              <Zap className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white mb-1.5">Groq Cloud AI</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Powered by Groq's high-speed inference. Produces concrete line replacements and risk summaries in under 3 seconds.
-            </p>
-          </Card>
-
-          <Card elevation="default" interactive glow="sky" className="p-6">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-4">
-              <GitPullRequest className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white mb-1.5">Inline PR Comments</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Directly posts targeted code reviews onto the exact lines of code with one-click copyable Git patch suggestions.
-            </p>
-          </Card>
-
-          <Card elevation="default" interactive glow="rose" className="p-6">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 mb-4">
-              <Lock className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white mb-1.5">Deduplication</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              SHA-256 fingerprinting guarantees that re-pushed PR commits never re-trigger duplicate comment notifications.
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      {/* 5. HOW IT WORKS / 3-STEP WORKFLOW */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-border-subtle">
-        <div className="text-center max-w-xl mx-auto mb-12">
-          <h2 className="text-2xl font-bold text-white">How It Works</h2>
-          <p className="text-xs text-slate-400 mt-1">From pull request open to verified AI fix in three steps.</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card elevation="default" className="p-6 relative">
-            <span className="text-4xl font-extrabold text-surface-2 absolute right-5 top-5 font-mono select-none">01</span>
-            <Badge variant="brand" size="sm" className="mb-3">Step 1</Badge>
-            <h4 className="text-base font-bold text-white mb-2">Track Your Repository</h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Authenticate via GitHub OAuth and select your repository to automatically configure the webhook endpoint.
-            </p>
-          </Card>
-
-          <Card elevation="default" className="p-6 relative">
-            <span className="text-4xl font-extrabold text-surface-2 absolute right-5 top-5 font-mono select-none">02</span>
-            <Badge variant="purple" size="sm" className="mb-3">Step 2</Badge>
-            <h4 className="text-base font-bold text-white mb-2">Open a Pull Request</h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              GitHub dispatches an HMAC-verified webhook. Python AST and Groq LLMs analyze the changes asynchronously.
-            </p>
-          </Card>
-
-          <Card elevation="default" className="p-6 relative">
-            <span className="text-4xl font-extrabold text-surface-2 absolute right-5 top-5 font-mono select-none">03</span>
-            <Badge variant="success" size="sm" className="mb-3">Step 3</Badge>
-            <h4 className="text-base font-bold text-white mb-2">Review & Remediate</h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Explore findings in the interactive dashboard or apply inline suggestion patches directly on GitHub.
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      {/* 6. BOTTOM CTA BANNER */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="rounded-3xl bg-gradient-to-r from-brand-900/40 via-surface-1 to-indigo-950/40 p-8 sm:p-12 border border-brand-500/30 text-center shadow-card-hover relative overflow-hidden">
-          <div className="relative z-10">
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Elevate Your Pull Request Reviews Today
-            </h2>
-            <p className="mt-3 text-sm text-slate-300 max-w-xl mx-auto">
-              Connect your repositories and receive instant, verifiable code intelligence on every pull request.
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button
-                variant="glow"
-                size="md"
-                onClick={loginWithGitHub}
-                icon={<Github className="w-4 h-4" />}
-              >
-                Sign in with GitHub
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. FOOTER */}
-      <footer className="border-t border-border-subtle py-8 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-5 h-5 rounded-lg bg-brand-500/20 flex items-center justify-center text-brand-400">
-              <GitPullRequest className="w-3.5 h-3.5" />
-            </div>
-            <span className="font-bold text-slate-300">CodeRefactor AI</span>
-          </div>
-          <p>© 2026 CodeRefactor AI. Built for modern engineering teams.</p>
-          <div className="flex items-center space-x-4">
-            <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:text-slate-300 transition-colors">
-              GitHub
+          {/* Hero Actions */}
+          <div className="my-8 flex flex-wrap items-center justify-center gap-3">
+            <ShimmerButton onClick={loginWithGitHub} className="text-sm font-semibold h-11 px-6">
+              <Github className="w-4 h-4" />
+              <span>Start with GitHub Free</span>
+            </ShimmerButton>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={loginDemo}
+              className="rounded-full h-11 px-5 text-sm font-medium"
+              icon={<Sparkles className="w-4 h-4 text-violet-500" />}
+            >
+              Try Instant Demo
+            </Button>
+            <a
+              href="#architecture"
+              className="inline-flex items-center justify-center rounded-full h-11 px-5 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            >
+              How It Works <ArrowRight className="w-4 h-4 ml-1.5" />
             </a>
           </div>
-        </div>
-      </footer>
+
+          {/* 2. INTERACTIVE CODEREFACTOR DECK SHOWCASE (WeekendWizDeck pattern) */}
+          <div id="deck" className="scroll-mt-24 mt-10 mb-16 text-left space-y-6">
+            {/* Signature Violet-Indigo-Slate Gradient Overview Ribbon */}
+            <div className="bg-gradient-to-r from-violet-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden">
+              <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-violet-500/20 via-transparent to-transparent pointer-events-none" />
+
+              <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/30 font-medium backdrop-blur-sm">
+                      PR #42
+                    </span>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-rose-500/30 text-rose-200 border border-rose-500/40 font-medium">
+                      CRITICAL RISK • SEC001
+                    </span>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      AST + RAG Grounded
+                    </span>
+                  </div>
+
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                    acme-corp/payment-service
+                  </h2>
+                  <p className="text-sm text-violet-200 mt-1 max-w-xl">
+                    Refactor webhook signature and payload loader — analyzed in 14ms with zero duplicate comments.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <div className="bg-black/30 backdrop-blur-md rounded-xl p-3.5 border border-white/10 text-right">
+                    <div className="text-[11px] text-violet-300 font-medium">Health Score</div>
+                    <div className="text-2xl font-bold text-white tracking-tight">
+                      77 <span className="text-xs font-normal text-violet-300">/ 100 (B)</span>
+                    </div>
+                    <div className="text-[10px] text-violet-400">Zero-Tolerance Gate Active</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* White-pill Sub-View Switcher */}
+              <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 relative z-10">
+                {[
+                  { id: 'review', label: 'Live Diff Review', icon: Code2 },
+                  { id: 'rules', label: 'AST Rules (13)', icon: ShieldAlert },
+                  { id: 'benchmarks', label: 'Benchmarks', icon: Gauge },
+                  { id: 'mcp', label: 'MCP Specs', icon: Cpu },
+                ].map((sub) => {
+                  const Icon = sub.icon;
+                  return (
+                    <button
+                      key={sub.id}
+                      onClick={() => setDeckSubView(sub.id as any)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        deckSubView === sub.id
+                          ? 'bg-white text-violet-900 shadow-md'
+                          : 'text-violet-200 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {sub.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Subview Content Card */}
+            <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm">
+              {deckSubView === 'review' && (
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <SeverityBadge severity="critical" size="sm" />
+                        <span className="font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                          app/auth.py :L24
+                        </span>
+                      </div>
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5">
+                        <strong>Security Vulnerability:</strong> <code className="font-mono text-rose-600 dark:text-rose-400">eval()</code> on unauthenticated webhook payloads creates a Remote Code Execution vector.
+                      </p>
+                    </div>
+                    <button
+                      onClick={copyPatchCode}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/30 hover:bg-violet-500/20 transition-colors self-start sm:self-auto"
+                    >
+                      {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedCode ? 'Copied Fix' : 'Copy Recommended Fix'}</span>
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 font-mono text-xs overflow-x-auto p-4 space-y-1">
+                    <div className="text-neutral-400 whitespace-nowrap">22   def process_github_event(raw_payload: bytes):</div>
+                    <div className="text-neutral-400 whitespace-nowrap">23       # Decode JSON payload</div>
+                    <div className="bg-rose-500/10 text-rose-700 dark:text-rose-300 -mx-4 px-4 py-1 flex items-center justify-between gap-4 min-w-max border-l-2 border-rose-500">
+                      <span className="whitespace-nowrap">24 -     event_data = eval(raw_payload)</span>
+                      <span className="text-[10px] uppercase font-bold tracking-wider whitespace-nowrap">SEC001 • RCE Risk</span>
+                    </div>
+                    <div className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 -mx-4 px-4 py-1 flex items-center justify-between gap-4 min-w-max border-l-2 border-emerald-500">
+                      <span className="whitespace-nowrap">25 +     event_data = json.loads(raw_payload)</span>
+                      <span className="text-[10px] uppercase font-bold tracking-wider whitespace-nowrap">Safe JSON Decode</span>
+                    </div>
+                    <div className="text-neutral-400 whitespace-nowrap">26       return event_data</div>
+                  </div>
+                </div>
+              )}
+
+              {deckSubView === 'rules' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[
+                    { id: 'SEC001–SEC004', title: 'Security Rules', desc: 'Dynamic eval/exec, hardcoded secrets, SQL injection, unsafe pickle/YAML deserialization.' },
+                    { id: 'BUG001–BUG004', title: 'Bug Risk Rules', desc: 'Bare except clauses, mutable default args, == None checks, generic Exception raises.' },
+                    { id: 'JS_SEC + PERF', title: 'JS/TS & Complexity', desc: 'Babel AST XSS sinks (innerHTML, document.write, new Function) & cyclomatic complexity.' },
+                  ].map((r) => (
+                    <div key={r.id} className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
+                      <span className="font-mono text-[11px] font-bold text-violet-600 dark:text-violet-400">{r.id}</span>
+                      <h4 className="text-sm font-bold text-neutral-900 dark:text-white mt-1">{r.title}</h4>
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">{r.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {deckSubView === 'benchmarks' && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {[
+                    { label: 'AST Throughput', val: '0.42 ms', sub: '-4.8% vs base' },
+                    { label: 'HMAC Digest', val: '0.18 ms', sub: 'Constant-time SHA256' },
+                    { label: 'Peak Memory (RSS)', val: '0.10 MB', sub: 'Isolated tracemalloc' },
+                    { label: 'Regression Gate', val: 'Stable', sub: '< 10% threshold' },
+                  ].map((b) => (
+                    <div key={b.label} className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
+                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400">{b.label}</div>
+                      <div className="text-xl font-extrabold text-neutral-900 dark:text-white font-mono mt-1">{b.val}</div>
+                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">{b.sub}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {deckSubView === 'mcp' && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
+                    <div className="font-bold text-neutral-900 dark:text-white mb-1">7 Executable Tools</div>
+                    <p className="text-neutral-600 dark:text-neutral-400 font-mono">
+                      analyze_code_snippet, run_review_on_diff, query_rag_knowledge, explain_rule, get_repo_health, get_pr_findings, get_benchmark_metrics
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
+                    <div className="font-bold text-neutral-900 dark:text-white mb-1">5 URI Resources</div>
+                    <p className="text-neutral-600 dark:text-neutral-400 font-mono">
+                      coderefactor://rules, coderefactor://repos, coderefactor://prs/&#123;pr_id&#125;
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
+                    <div className="font-bold text-neutral-900 dark:text-white mb-1">Dual Transport</div>
+                    <p className="text-neutral-600 dark:text-neutral-400 font-mono">
+                      stdio (Claude, Cursor, Antigravity) &amp; SSE (/mcp/sse)
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. FEATURES SECTION */}
+        <section id="features" className="scroll-mt-24 py-16">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-violet-500/10 text-violet-600 dark:text-violet-400 mb-3 border border-violet-500/20">
+              Features
+            </div>
+            <h2 className="text-3xl md:text-5xl font-extrabold mb-4 text-neutral-900 dark:text-white tracking-tight">
+              Everything you need for high-signal code reviews
+            </h2>
+            <p className="text-base md:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+              Six integrated subsystems combining deterministic static analysis with vector-grounded LLM intelligence.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((feature) => (
+              <div
+                key={feature.title}
+                className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-sm hover:shadow-md hover:border-violet-300 dark:hover:border-violet-700 transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+                      {feature.icon}
+                    </div>
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">
+                      {feature.badge}
+                    </span>
+                  </div>
+                  <h3 className="font-bold text-base text-neutral-900 dark:text-white mb-2">
+                    {feature.title}
+                  </h3>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                    {feature.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. ARCHITECTURE / HOW IT WORKS SECTION */}
+        <section id="architecture" className="scroll-mt-24 py-16">
+          <div className="text-center mb-14">
+            <Badge variant="brand" className="mb-3">
+              How It Works
+            </Badge>
+            <h2 className="text-3xl md:text-5xl font-extrabold text-neutral-900 dark:text-white tracking-tight mb-4">
+              Automated PR Intelligence Pipeline
+            </h2>
+            <p className="text-base md:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+              From GitHub pull request event to verified inline code patch and merge gate in four steps.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {steps.map((s) => (
+              <div
+                key={s.num}
+                className="p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/70 backdrop-blur-md shadow-sm flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+                      {s.icon}
+                    </div>
+                    <span className="font-mono text-2xl font-black text-neutral-300 dark:text-neutral-700">
+                      {s.num}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-neutral-900 dark:text-white mb-2">{s.title}</h3>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">{s.desc}</p>
+                </div>
+
+                <div className="mt-6 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center text-[11px] font-mono text-neutral-500">
+                  <Code2 className="w-3 h-3 mr-1.5 text-violet-500" />
+                  <span>AST + RAG + MCP</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 5. FAQ SECTION */}
+        <section id="faq" className="scroll-mt-24 py-16 max-w-4xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-5xl font-extrabold mb-4 text-neutral-900 dark:text-white tracking-tight">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-base text-neutral-600 dark:text-neutral-400">
+              Everything you need to know about CodeRefactor AI.
+            </p>
+          </div>
+
+          <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
+            {faqs.map((item, idx) => {
+              const Icon = item.icon || HelpCircle;
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.title} className="py-4">
+                  <button
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full flex items-center justify-between gap-3 text-left py-1"
+                  >
+                    <span className="flex items-center gap-3 text-neutral-900 dark:text-neutral-100 font-semibold text-sm sm:text-base">
+                      <Icon className="w-4 h-4 text-violet-500 shrink-0" />
+                      <span>{item.title}</span>
+                    </span>
+                    <Plus
+                      className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-45 text-violet-500' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="pt-2.5 pl-7 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                      {item.content}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 };

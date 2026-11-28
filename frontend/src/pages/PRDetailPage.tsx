@@ -56,7 +56,6 @@ export const PRDetailPage: React.FC = () => {
     loadData();
   }, [id]);
 
-  // Automatically poll every 2 seconds while a review is in progress
   useEffect(() => {
     if (!pr || pr.latest_review?.status !== 'in_progress') {
       if (reRunning) setReRunning(false);
@@ -71,7 +70,7 @@ export const PRDetailPage: React.FC = () => {
           clearInterval(interval);
           setReRunning(false);
         }
-      } catch (e) {
+      } catch {
         clearInterval(interval);
         setReRunning(false);
       }
@@ -88,7 +87,7 @@ export const PRDetailPage: React.FC = () => {
         try {
           const data = await api.getPullRequest(id);
           setPr(data);
-        } catch (e) {
+        } catch {
           // no-op
         }
       }, 500);
@@ -100,7 +99,7 @@ export const PRDetailPage: React.FC = () => {
 
   if (loading && !pr) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-12 space-y-6">
         <Skeleton variant="text" width="200px" />
         <Card elevation="default" className="p-8 space-y-4">
           <Skeleton variant="text" width="50%" />
@@ -116,13 +115,13 @@ export const PRDetailPage: React.FC = () => {
 
   if (error || !pr) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center mx-auto mb-3 text-rose-400">
+      <div className="max-w-4xl mx-auto px-4 pt-32 pb-16 text-center">
+        <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center mx-auto mb-3 text-rose-500">
           <AlertOctagon className="w-6 h-6" />
         </div>
-        <h2 className="text-lg font-bold text-white">Unable to load pull request</h2>
-        <p className="text-sm text-slate-400 mt-1">{error || 'PR not found'}</p>
-        <Link to="/" className="mt-4 inline-block text-xs text-brand-400 hover:underline">
+        <h2 className="text-lg font-bold text-neutral-900 dark:text-white">Unable to load pull request</h2>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">{error || 'PR not found'}</p>
+        <Link to="/" className="mt-4 inline-block text-xs text-violet-600 dark:text-violet-400 hover:underline">
           Return to Repositories
         </Link>
       </div>
@@ -141,11 +140,11 @@ export const PRDetailPage: React.FC = () => {
   const lowCount = findings.filter((f) => f.severity === 'low').length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-12">
       {/* Back Link */}
       <Link
         to={`/repos/${pr.repo_id}/pulls`}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 dark:text-neutral-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors mb-6"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to {pr.repo_name} Pull Requests</span>
@@ -156,23 +155,27 @@ export const PRDetailPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap mb-2">
-              <span className="font-mono text-sm font-bold text-brand-400">#{pr.pr_number}</span>
-              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight break-words">
+              <span className="font-mono text-sm font-bold text-violet-600 dark:text-violet-400">#{pr.pr_number}</span>
+              <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white tracking-tight break-words">
                 {pr.title || 'Untitled Pull Request'}
               </h1>
               <PRStatusBadge status={pr.latest_review?.status || pr.status} />
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-slate-400 flex-wrap mt-3">
+            <div className="flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400 flex-wrap mt-3">
               <span className="flex items-center gap-1">
-                <UserIcon className="w-3.5 h-3.5 text-slate-500" />
-                <span>Author: <span className="text-slate-200 font-semibold">@{pr.author}</span></span>
+                <UserIcon className="w-3.5 h-3.5" />
+                <span>
+                  Author: <span className="text-neutral-800 dark:text-neutral-200 font-semibold">@{pr.author}</span>
+                </span>
               </span>
               <span>•</span>
-              <span>Repo: <span className="text-slate-200 font-medium">{pr.repo_name}</span></span>
+              <span>
+                Repo: <span className="text-neutral-800 dark:text-neutral-200 font-medium">{pr.repo_name}</span>
+              </span>
               <span>•</span>
-              <span className="inline-flex items-center gap-1 font-mono bg-surface-2 px-2 py-0.5 rounded-md text-slate-300 border border-border-subtle">
-                <GitCommit className="w-3 h-3 text-slate-500" />
+              <span className="inline-flex items-center gap-1 font-mono bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-md text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
+                <GitCommit className="w-3 h-3" />
                 Commit {pr.head_sha.substring(0, 8)}
               </span>
               {pr.html_url && (
@@ -182,7 +185,7 @@ export const PRDetailPage: React.FC = () => {
                     href={pr.html_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-brand-400 hover:text-brand-300 inline-flex items-center gap-1 transition-colors font-medium"
+                    className="text-violet-600 dark:text-violet-400 hover:underline inline-flex items-center gap-1 transition-colors font-medium"
                   >
                     <span>View on GitHub</span>
                     <ExternalLink className="w-3 h-3" />
@@ -209,6 +212,7 @@ export const PRDetailPage: React.FC = () => {
       {/* Auto-Merge Quality Gate & Force Merge */}
       <div className="mt-6">
         <AutoMergeGateCard
+          key={pr.id}
           prId={pr.id}
           initialGateStatus={pr.auto_merge_gate}
           status={pr.status}
@@ -219,39 +223,42 @@ export const PRDetailPage: React.FC = () => {
         />
       </div>
 
-      {/* Main Tab Navigation */}
-      <div className="flex items-center gap-2 mt-8 pb-3 border-b border-border-subtle">
-        <button
-          onClick={() => setActiveTab('findings')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'findings'
-              ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/20'
-              : 'bg-surface-2 text-slate-400 hover:text-slate-200 hover:bg-surface-3'
-          }`}
-        >
-          <ShieldAlert className="w-4 h-4" />
-          <span>Code Review & Findings ({findings.length})</span>
-        </button>
+      {/* Main Tab Navigation (ChatDeck Pill Container) */}
+      <div className="mt-8">
+        <div className="inline-flex items-center gap-1.5 p-1 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-x-auto max-w-full">
+          <button
+            onClick={() => setActiveTab('findings')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              activeTab === 'findings'
+                ? 'bg-white dark:bg-neutral-800 text-violet-600 dark:text-violet-400 shadow-sm'
+                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+            }`}
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Code Review &amp; Findings ({findings.length})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab('benchmarks')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'benchmarks'
-              ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
-              : 'bg-surface-2 text-slate-400 hover:text-slate-200 hover:bg-surface-3'
-          }`}
-        >
-          <Gauge className="w-4 h-4" />
-          <span>Sandboxed Benchmarks & Memory</span>
-          {benchmark && benchmark.regression_detected && (
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-          )}
-        </button>
+          <button
+            onClick={() => setActiveTab('benchmarks')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              activeTab === 'benchmarks'
+                ? 'bg-white dark:bg-neutral-800 text-violet-600 dark:text-violet-400 shadow-sm'
+                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+            }`}
+          >
+            <Gauge className="w-3.5 h-3.5" />
+            <span>Sandboxed Benchmarks &amp; Memory</span>
+            {benchmark && benchmark.regression_detected && (
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+            )}
+          </button>
+        </div>
       </div>
 
       {activeTab === 'benchmarks' ? (
-        <div className="mt-8">
+        <div className="mt-6">
           <BenchmarkComparisonCard
+            key={pr.id}
             prId={pr.id}
             initialBenchmark={benchmark}
             onBenchmarkUpdated={(updated) => setBenchmark(updated)}
@@ -262,71 +269,74 @@ export const PRDetailPage: React.FC = () => {
           {/* AI Executive Summary Card */}
           {pr.latest_review?.ai_summary ? (
             <Card
-              elevation="glass"
-              className="mt-8 border-indigo-500/30 bg-gradient-to-br from-surface-1 via-surface-1 to-indigo-950/20 p-6 sm:p-8 shadow-card-hover"
+              elevation="default"
+              className="mt-6 border-violet-300/60 dark:border-violet-500/30 bg-gradient-to-br from-violet-50/70 via-white to-indigo-50/50 dark:from-neutral-900 dark:via-neutral-900 dark:to-violet-950/20 p-6 sm:p-8"
             >
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-indigo-500/20">
+              <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-violet-200 dark:border-violet-500/20 flex-wrap">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                  <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-600 dark:text-violet-400">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-base font-bold text-white">AI Executive Summary</h2>
-                    <span className="text-[11px] text-indigo-300/80 font-mono">
-                      Synthesized from static AST findings & Groq AI analysis
+                    <h2 className="text-base font-bold text-neutral-900 dark:text-white">AI Executive Summary</h2>
+                    <span className="text-[11px] text-violet-600 dark:text-violet-300 font-mono">
+                      Synthesized from static AST findings &amp; Groq AI analysis
                     </span>
                   </div>
                 </div>
 
-                <span className="text-[11px] font-mono text-slate-400">
-                  Completed {pr.latest_review.completed_at ? new Date(pr.latest_review.completed_at).toLocaleTimeString() : ''}
+                <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
+                  Completed{' '}
+                  {pr.latest_review.completed_at
+                    ? new Date(pr.latest_review.completed_at).toLocaleTimeString()
+                    : ''}
                 </span>
               </div>
 
-              <div className="prose prose-invert prose-sm max-w-none text-slate-200 leading-relaxed space-y-2 whitespace-pre-line font-sans">
+              <div className="text-sm text-neutral-700 dark:text-neutral-200 leading-relaxed space-y-2 whitespace-pre-line font-sans">
                 {pr.latest_review.ai_summary}
               </div>
             </Card>
           ) : pr.latest_review?.status === 'in_progress' ? (
-            <div className="mt-8 p-6 rounded-2xl bg-brand-500/10 border border-brand-500/30 flex items-center gap-3 text-brand-300 text-sm animate-pulse">
-              <RefreshCw className="w-5 h-5 animate-spin text-brand-400" />
+            <div className="mt-6 p-6 rounded-2xl bg-violet-500/10 border border-violet-500/30 flex items-center gap-3 text-violet-700 dark:text-violet-300 text-sm animate-pulse">
+              <RefreshCw className="w-5 h-5 animate-spin text-violet-500" />
               <span>Static AST analysis and Groq AI review currently in progress for this commit...</span>
             </div>
           ) : pr.latest_review?.status === 'failed' ? (
-            <div className="mt-8 p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
-              <div className="flex items-center gap-2 font-bold mb-1 text-rose-400">
+            <div className="mt-6 p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-sm">
+              <div className="flex items-center gap-2 font-bold mb-1 text-rose-600 dark:text-rose-400">
                 <AlertOctagon className="w-5 h-5" />
                 <span>Review Run Failed</span>
               </div>
-              <p className="text-xs font-mono bg-surface-0 p-3 rounded-lg border border-rose-500/25 text-rose-200 mt-2 overflow-x-auto whitespace-pre-wrap">
+              <p className="text-xs font-mono bg-white dark:bg-neutral-950 p-3 rounded-lg border border-rose-500/25 text-rose-700 dark:text-rose-200 mt-2 overflow-x-auto whitespace-pre-wrap">
                 {pr.latest_review.error_message || 'Review execution failed.'}
               </p>
             </div>
           ) : null}
 
           {/* Findings Section */}
-          <div className="mt-10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-subtle">
+          <div className="mt-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
               <div>
                 <div className="flex items-center space-x-2">
-                  <h2 className="text-lg font-bold text-white">Review Findings</h2>
+                  <h2 className="text-lg font-bold text-neutral-900 dark:text-white">Review Findings</h2>
                   <Badge variant="brand" size="sm">
                     {findings.length}
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Static AST rules & security smell detections mapped to source code lines.
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  Static AST rules &amp; security smell detections mapped to source code lines.
                 </p>
               </div>
 
-              {/* Severity Filter Tabs */}
+              {/* Severity Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                 <button
                   onClick={() => setFilterSeverity('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     filterSeverity === 'all'
-                      ? 'bg-brand-500 text-surface-0 font-bold shadow-sm'
-                      : 'bg-surface-2 text-slate-400 hover:text-slate-200 hover:bg-surface-3'
+                      ? 'bg-violet-600 text-white shadow-sm'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
                   }`}
                 >
                   All ({findings.length})
@@ -336,8 +346,8 @@ export const PRDetailPage: React.FC = () => {
                   onClick={() => setFilterSeverity('critical')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     filterSeverity === 'critical'
-                      ? 'bg-rose-500 text-white font-bold shadow-sm'
-                      : 'bg-surface-2 text-slate-400 hover:text-rose-300 hover:bg-surface-3'
+                      ? 'bg-rose-600 text-white shadow-sm'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400'
                   }`}
                 >
                   Crit ({criticalCount})
@@ -347,8 +357,8 @@ export const PRDetailPage: React.FC = () => {
                   onClick={() => setFilterSeverity('high')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     filterSeverity === 'high'
-                      ? 'bg-amber-500 text-surface-0 font-bold shadow-sm'
-                      : 'bg-surface-2 text-slate-400 hover:text-amber-300 hover:bg-surface-3'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-amber-600 dark:hover:text-amber-400'
                   }`}
                 >
                   High ({highCount})
@@ -358,8 +368,8 @@ export const PRDetailPage: React.FC = () => {
                   onClick={() => setFilterSeverity('medium')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     filterSeverity === 'medium'
-                      ? 'bg-yellow-400 text-surface-0 font-bold shadow-sm'
-                      : 'bg-surface-2 text-slate-400 hover:text-yellow-200 hover:bg-surface-3'
+                      ? 'bg-yellow-500 text-neutral-950 font-bold shadow-sm'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-yellow-600 dark:hover:text-yellow-300'
                   }`}
                 >
                   Med ({mediumCount})
@@ -369,8 +379,8 @@ export const PRDetailPage: React.FC = () => {
                   onClick={() => setFilterSeverity('low')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     filterSeverity === 'low'
-                      ? 'bg-sky-400 text-surface-0 font-bold shadow-sm'
-                      : 'bg-surface-2 text-slate-400 hover:text-sky-200 hover:bg-surface-3'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-indigo-600 dark:hover:text-indigo-400'
                   }`}
                 >
                   Low ({lowCount})
@@ -378,22 +388,19 @@ export const PRDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Findings List */}
             <div className="mt-6 space-y-4">
               {filteredFindings.length === 0 ? (
                 <Card elevation="default" className="py-12 text-center border-dashed">
-                  <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
-                  <h4 className="text-sm font-bold text-white">No findings in this category</h4>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <ShieldCheck className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
+                  <h4 className="text-sm font-bold text-neutral-900 dark:text-white">No findings in this category</h4>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                     {filterSeverity === 'all'
                       ? 'Great job! No code smells or security flaws detected in this PR.'
                       : `No ${filterSeverity} issues identified in this pull request.`}
                   </p>
                 </Card>
               ) : (
-                filteredFindings.map((finding) => (
-                  <FindingCard key={finding.id} finding={finding} />
-                ))
+                filteredFindings.map((finding) => <FindingCard key={finding.id} finding={finding} />)
               )}
             </div>
           </div>
@@ -402,4 +409,3 @@ export const PRDetailPage: React.FC = () => {
     </div>
   );
 };
-

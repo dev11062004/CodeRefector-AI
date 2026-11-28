@@ -2,7 +2,7 @@ from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from app.db.session import get_db
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, User
 from app.core.security import verify_api_token
@@ -71,7 +71,7 @@ def get_global_analytics(
     """Get overall analytics across all tracked repositories for the current user/platform."""
     repo_query = db.query(Repository)
     if current_user:
-        repo_query = repo_query.filter(Repository.user_id == current_user.id)
+        repo_query = repo_query.filter(or_(Repository.user_id == current_user.id, Repository.user_id.is_(None)))
     repos = repo_query.all()
     repo_ids = [r.id for r in repos]
 

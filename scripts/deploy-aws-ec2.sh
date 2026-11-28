@@ -52,7 +52,10 @@ if [ ! -d "venv" ]; then
 fi
 source venv/bin/activate
 pip install --upgrade pip
-pip install -r requirements.txt
+# Install core dependencies (skipping optional heavy PyTorch/ChromaDB wheels since built-in TF-IDF RAG is active)
+grep -Ev '^(chromadb|sentence-transformers)' requirements.txt > /tmp/requirements-ec2.txt
+pip install -r /tmp/requirements-ec2.txt
+rm -f /tmp/requirements-ec2.txt
 
 # Install JS parser helper dependencies
 if [ -d "app/scripts" ]; then

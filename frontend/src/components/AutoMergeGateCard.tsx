@@ -160,19 +160,19 @@ export const AutoMergeGateCard: React.FC<AutoMergeGateCardProps> = ({
     <>
       <Card elevation="default" className="p-6 space-y-5">
         {/* Header with Title and Toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-600 dark:text-violet-400">
+            <div className="w-9 h-9 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground">
               <GitMerge className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-neutral-900 dark:text-white">Auto-Merge Quality Gate</h3>
-                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
+                <h3 className="text-base font-bold text-foreground">Auto-Merge Quality Gate</h3>
+                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
                   Strict Rule: 0 Findings
                 </span>
               </div>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Automatically merges when Critical, High, Medium, and Low findings all reach 0.
               </p>
             </div>
@@ -180,18 +180,19 @@ export const AutoMergeGateCard: React.FC<AutoMergeGateCardProps> = ({
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={handleToggleAutoMerge}
               disabled={toggling}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                 autoMergeEnabled
-                  ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/40 hover:bg-violet-500/25'
-                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                  ? 'bg-primary text-primary-foreground border-transparent hover:opacity-90'
+                  : 'bg-secondary text-muted-foreground border-border hover:bg-muted'
               }`}
             >
               {autoMergeEnabled ? (
-                <ToggleRight className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                <ToggleRight className="w-4 h-4" />
               ) : (
-                <ToggleLeft className="w-4 h-4 text-neutral-400" />
+                <ToggleLeft className="w-4 h-4 text-muted-foreground" />
               )}
               <span>{autoMergeEnabled ? 'Auto-Merge: ON' : 'Auto-Merge: OFF'}</span>
             </button>

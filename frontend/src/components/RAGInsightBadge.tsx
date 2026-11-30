@@ -40,39 +40,41 @@ export const RAGInsightBadge: React.FC<RAGInsightBadgeProps> = ({ ruleId, filePa
   return (
     <>
       <button
+        type="button"
         onClick={handleToggle}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-violet-500/10 hover:bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-500/30 transition-all duration-200 group"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-secondary hover:bg-muted text-foreground border border-border transition-all duration-200 group cursor-pointer"
         title="View RAG Knowledge Base rules & historical precedents"
       >
-        <BrainCircuit className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 group-hover:scale-110 transition-transform" />
+        <BrainCircuit className="w-3.5 h-3.5 text-foreground group-hover:scale-110 transition-transform" />
         <span>RAG Insights</span>
       </button>
 
       {/* Modal / Drawer for RAG Precedents */}
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+          <div className="w-full max-w-2xl bg-card text-card-foreground border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-border bg-muted/40 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
-                  <BrainCircuit className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                <div className="w-8 h-8 rounded-lg bg-secondary border border-border flex items-center justify-center">
+                  <BrainCircuit className="w-4 h-4 text-foreground" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                     RAG Knowledge Base &amp; Code Precedents
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-secondary text-foreground border border-border">
                       {ruleId}
                     </span>
                   </h3>
-                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <p className="text-[11px] text-muted-foreground">
                     Context grounded from vector knowledge store
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -82,8 +84,8 @@ export const RAGInsightBadge: React.FC<RAGInsightBadgeProps> = ({ ruleId, filePa
             <div className="p-6 overflow-y-auto space-y-6 text-sm">
               {loading ? (
                 <div className="py-12 flex flex-col items-center justify-center space-y-3">
-                  <div className="w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full animate-spin"></div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <p className="text-xs text-muted-foreground">
                     Querying vector knowledge base...
                   </p>
                 </div>

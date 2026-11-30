@@ -15,6 +15,9 @@ import {
   AlertTriangle,
   CheckCircle2,
 } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '../components/ui/ToggleGroup';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import {
   mcpApi,
   MCPStatusResponse,
@@ -228,98 +231,80 @@ export const MCPHubPage: React.FC = () => {
 
       {loading && !status && (
         <div className="py-12 flex flex-col items-center justify-center space-y-3">
-          <RefreshCw className="w-6 h-6 text-violet-500 animate-spin" />
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">Loading MCP server inventory...</p>
+          <RefreshCw className="w-6 h-6 text-foreground animate-spin" />
+          <p className="text-xs text-muted-foreground">Loading MCP server inventory...</p>
         </div>
       )}
 
-      {/* ChatDeck Signature Gradient Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-900 via-indigo-900 to-slate-900 text-white p-6 sm:p-8 shadow-xl">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-violet-500/20 via-transparent to-transparent pointer-events-none" />
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+      {/* ChatDeck Clean Header Surface */}
+      <div className="rounded-xl border border-border bg-muted/40 p-6 sm:p-8 shadow-sm">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center flex-wrap gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shadow-md backdrop-blur-sm">
-                <Cpu className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+                <Cpu className="w-5 h-5" />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 Model Context Protocol (MCP) Hub
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 flex items-center space-x-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Protocol v2024-11-05</span>
-              </span>
+              <Badge variant="success" size="sm" dot>
+                Protocol v2024-11-05
+              </Badge>
             </div>
-            <p className="text-sm text-violet-200 max-w-2xl leading-relaxed">
+            <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
               Expose CodeRefactor AI's AST static analysis engine, RAG knowledge vector store, and PR metrics to external AI agents in <strong>Claude Desktop</strong>, <strong>Cursor IDE</strong>, <strong>Antigravity IDE</strong>, and web agents.
             </p>
           </div>
 
-          {/* Glass Metrics Box */}
-          <div className="flex items-center space-x-3 bg-black/30 border border-white/10 rounded-xl p-3 backdrop-blur-md">
-            <div className="text-center px-3 border-r border-white/10">
-              <div className="text-lg font-bold text-white">{status?.inventory?.tools_count || 7}</div>
-              <div className="text-[10px] uppercase tracking-wider text-violet-300 font-medium">Tools</div>
+          {/* Clean Stat Metrics Box */}
+          <div className="flex items-center space-x-3 bg-card border border-border rounded-xl p-3 shadow-sm">
+            <div className="text-center px-3 border-r border-border">
+              <div className="text-lg font-bold text-foreground font-mono">{status?.inventory?.tools_count || 7}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Tools</div>
             </div>
-            <div className="text-center px-3 border-r border-white/10">
-              <div className="text-lg font-bold text-violet-300">{status?.inventory?.resources_count || 5}</div>
-              <div className="text-[10px] uppercase tracking-wider text-violet-300 font-medium">Resources</div>
+            <div className="text-center px-3 border-r border-border">
+              <div className="text-lg font-bold text-foreground font-mono">{status?.inventory?.resources_count || 5}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Resources</div>
             </div>
             <div className="text-center px-3">
-              <div className="text-lg font-bold text-emerald-300">{status?.inventory?.prompts_count || 3}</div>
-              <div className="text-[10px] uppercase tracking-wider text-violet-300 font-medium">Prompts</div>
+              <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">{status?.inventory?.prompts_count || 3}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Prompts</div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* White-pill Sub-View Switcher */}
-        <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 relative z-10">
-          <button
-            onClick={() => setActiveTab('config')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'config'
-                ? 'bg-white text-violet-900 shadow-md'
-                : 'text-violet-200 hover:text-white hover:bg-white/10'
-            }`}
-          >
+      {/* Rounded-full Sub-View Switcher (ChatDeck ToggleGroup) */}
+      <div>
+        <ToggleGroup
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as 'config' | 'playground' | 'resources')}
+        >
+          <ToggleGroupItem value="config">
             <Sliders className="w-3.5 h-3.5" />
             <span>Client Setup &amp; Config</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('playground')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'playground'
-                ? 'bg-white text-violet-900 shadow-md'
-                : 'text-violet-200 hover:text-white hover:bg-white/10'
-            }`}
-          >
+          </ToggleGroupItem>
+          <ToggleGroupItem value="playground">
             <Play className="w-3.5 h-3.5" />
             <span>Interactive Playground</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('resources')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'resources'
-                ? 'bg-white text-violet-900 shadow-md'
-                : 'text-violet-200 hover:text-white hover:bg-white/10'
-            }`}
-          >
+          </ToggleGroupItem>
+          <ToggleGroupItem value="resources">
             <Database className="w-3.5 h-3.5" />
             <span>Resources &amp; Prompts</span>
-          </button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
       {/* TAB 1: CLIENT SETUP & CONFIG */}
       {activeTab === 'config' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 space-y-4">
-            <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 space-y-3 shadow-sm">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center space-x-2">
-                <Terminal className="w-4 h-4 text-violet-500" />
+            <div className="bg-card border border-border rounded-xl p-5 space-y-3 shadow-sm">
+              <h3 className="text-sm font-semibold text-foreground flex items-center space-x-2">
+                <Terminal className="w-4 h-4 text-foreground" />
                 <span>Select Target Client</span>
               </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="text-xs text-muted-foreground">
                 Choose your AI assistant to generate configuration for local stdio or remote SSE connection.
               </p>
 
@@ -332,21 +317,22 @@ export const MCPHubPage: React.FC = () => {
                 ].map((item) => (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => setConfigClient(item.id as any)}
-                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between ${
+                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between cursor-pointer ${
                       configClient === item.id
-                        ? 'bg-violet-50 dark:bg-violet-950/30 border-violet-500/50 shadow-sm'
-                        : 'bg-neutral-50 dark:bg-neutral-950/50 border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800/40'
+                        ? 'bg-secondary border-foreground/40 shadow-sm'
+                        : 'bg-background border-border hover:bg-muted/60'
                     }`}
                   >
                     <div className="flex items-center space-x-3">
                       <span className="text-lg">{item.icon}</span>
                       <div>
-                        <div className="text-xs font-semibold text-neutral-900 dark:text-white">{item.name}</div>
-                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400">{item.desc}</div>
+                        <div className="text-xs font-semibold text-foreground">{item.name}</div>
+                        <div className="text-[11px] text-muted-foreground">{item.desc}</div>
                       </div>
                     </div>
-                    {configClient === item.id && <ChevronRight className="w-4 h-4 text-violet-500" />}
+                    {configClient === item.id && <ChevronRight className="w-4 h-4 text-foreground" />}
                   </button>
                 ))}
               </div>
@@ -689,23 +675,17 @@ export const MCPHubPage: React.FC = () => {
                 )}
 
                 {/* Execute Button */}
-                <button
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={handleExecuteTool}
                   disabled={executing}
-                  className="w-full mt-4 py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-semibold text-xs shadow-md disabled:opacity-50 flex items-center justify-center space-x-2 transition-all"
+                  loading={executing}
+                  className="w-full mt-4 rounded-full"
+                  icon={!executing ? <Play className="w-4 h-4" /> : undefined}
                 >
-                  {executing ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Executing via MCP...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4" />
-                      <span>Run Tool via MCP</span>
-                    </>
-                  )}
-                </button>
+                  <span>{executing ? 'Executing via MCP...' : 'Run Tool via MCP'}</span>
+                </Button>
               </div>
             </div>
           </div>

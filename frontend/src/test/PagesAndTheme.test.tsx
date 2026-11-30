@@ -88,7 +88,7 @@ const createMockStorage = () => {
   };
 };
 
-describe('UI/UX Interactive Integration Suite', () => {
+describe('ChatDeck v1.0.0 Naked UI/UX Integration Suite', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.classList.remove('dark');
@@ -111,7 +111,7 @@ describe('UI/UX Interactive Integration Suite', () => {
     expect(localStorage.getItem('theme')).toBe('light');
   });
 
-  it('renders LandingPage hero, interactive deck tabs, FAQ accordion, and CTA triggers', () => {
+  it('renders ChatDeck LandingPage sections, HeroVideoDialog modal, Deployment toggle, and FAQ Accordion', () => {
     const loginDemo = vi.fn().mockResolvedValue(undefined);
     const loginWithGitHub = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
@@ -131,33 +131,53 @@ describe('UI/UX Interactive Integration Suite', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Ship cleaner code with/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Try Instant Demo/i }));
-    expect(loginDemo).toHaveBeenCalledTimes(1);
+    // Hero
+    expect(screen.getByText(/Automated AI Code Reviews for GitHub PRs/i)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /Try Instant Demo/i })[0]);
+    expect(loginDemo).toHaveBeenCalled();
 
-    // Switch CodeRefactor Deck tabs
-    fireEvent.click(screen.getByRole('button', { name: /AST Rules \(13\)/i }));
-    expect(screen.getByText(/SEC001–SEC004/i)).toBeInTheDocument();
+    // Open interactive HeroVideoDialog modal
+    fireEvent.click(screen.getByRole('button', { name: /Inspect interactive CodeRefactor PR deck/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Benchmarks/i }));
-    expect(screen.getByText(/AST Throughput/i)).toBeInTheDocument();
+    // Interact with tabs inside dialog
+    fireEvent.click(screen.getByRole('tab', { name: /AST Rules \(13\)/i }));
+    expect(screen.getAllByText(/SEC001–SEC004/i).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: /MCP Specs/i }));
-    expect(screen.getByText(/7 Executable Tools/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Benchmarks/i }));
+    expect(screen.getAllByText(/AST Latency/i).length).toBeGreaterThan(0);
 
-    // Toggle FAQ item
+    fireEvent.click(screen.getByRole('tab', { name: /MCP Specs/i }));
+    expect(screen.getAllByText(/7 Executable Tools/i).length).toBeGreaterThan(0);
+
+    // Close preview dialog
+    fireEvent.click(screen.getByRole('button', { name: /Close preview/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // LogoCarousel, Features, Architecture, RulesMarquee, DeploymentPlans sections
+    expect(screen.getByText(/Why Choose CodeRefactor AI\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Automated Review Pipeline/i)).toBeInTheDocument();
+    expect(screen.getByText(/Built-In Static Rules & Checks/i)).toBeInTheDocument();
+    expect(screen.getByText(/Run Live or Self-Host Free/i)).toBeInTheDocument();
+
+    // Deployment ToggleGroup switching
+    fireEvent.click(screen.getByRole('tab', { name: /Self-Hosted Stack/i }));
+    expect(screen.getByText(/Docker \+ EC2 Free Tier script/i)).toBeInTheDocument();
+
+    // FAQ Accordion toggle
     fireEvent.click(
-      screen.getByRole('button', { name: /Can I test the full platform without GitHub OAuth\?/i })
+      screen.getByRole('button', {
+        name: /Can recruiters or professors test everything without configuring GitHub OAuth\?/i,
+      })
     );
-    expect(screen.getByText(/explore pre-seeded repositories/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click "Try Instant Demo" to sign in immediately/i)).toBeInTheDocument();
 
-    // Mobile menu toggle
-    const mobileMenuBtn = screen.getByRole('button', { name: /Open Menu/i });
-    fireEvent.click(mobileMenuBtn);
+    // Navbar mobile menu toggle
+    fireEvent.click(screen.getByRole('button', { name: /Open Menu/i }));
     expect(screen.getByRole('button', { name: /Close Menu/i })).toBeInTheDocument();
   });
 
-  it('renders RepoListPage repositories and switches to Analytics tab', async () => {
+  it('renders RepoListPage repositories and switches to Analytics tab via ToggleGroup', async () => {
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
       user: mockUser,
       loading: false,
@@ -169,9 +189,9 @@ describe('UI/UX Interactive Integration Suite', () => {
 
     vi.mocked(api.getRepositories).mockResolvedValue([
       {
-        id: 2,
-        github_repo_id: 102,
-        full_name: 'acme-corp/analytics-dashboard',
+        id: 3,
+        github_repo_id: 103,
+        full_name: 'dev11062004/dev',
         default_branch: 'main',
         created_at: '2026-11-26T00:00:00Z',
         total_prs: 2,
@@ -191,8 +211,8 @@ describe('UI/UX Interactive Integration Suite', () => {
       top_rules: [{ rule_id: 'SEC001', count: 1 }],
     });
     vi.mocked(api.getRepoTrends).mockResolvedValue({
-      repo_id: 2,
-      repo_name: 'acme-corp/analytics-dashboard',
+      repo_id: 3,
+      repo_name: 'dev11062004/dev',
       total_prs: 1,
       total_findings: 1,
       health_score: { score: 85, rating: 'B', label: 'Good', critical_penalty: 15, high_penalty: 0, medium_penalty: 0, low_penalty: 0 },
@@ -203,7 +223,7 @@ describe('UI/UX Interactive Integration Suite', () => {
           pr_id: 4,
           pr_number: 45,
           title: 'Fix chart rendering',
-          author: 'dev',
+          author: 'dev11062004',
           date: '2026-11-26',
           timestamp: null,
           status: 'reviewed',
@@ -217,8 +237,8 @@ describe('UI/UX Interactive Integration Suite', () => {
       ],
     });
     vi.mocked(api.getRepoBenchmarkTrends).mockResolvedValue({
-      repo_id: 2,
-      repo_name: 'acme-corp/analytics-dashboard',
+      repo_id: 3,
+      repo_name: 'dev11062004/dev',
       total_benchmarked_prs: 0,
       benchmark_trends: [],
     });
@@ -230,10 +250,10 @@ describe('UI/UX Interactive Integration Suite', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText('acme-corp/analytics-dashboard')).toBeInTheDocument();
+    expect(await screen.findByText('dev11062004/dev')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Quality Trends & Benchmark Analytics/i }));
-    expect(await screen.findByText(/acme-corp\/analytics-dashboard Health Score/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Quality Trends & Benchmark Analytics/i }));
+    expect(await screen.findByText(/dev11062004\/dev Health Score/i)).toBeInTheDocument();
     expect(screen.getByText(/Category Distribution/i)).toBeInTheDocument();
   });
 
@@ -241,11 +261,11 @@ describe('UI/UX Interactive Integration Suite', () => {
     vi.mocked(api.getPullRequests).mockResolvedValue([
       {
         id: 4,
-        repo_id: 2,
-        repo_name: 'acme-corp/analytics-dashboard',
+        repo_id: 3,
+        repo_name: 'dev11062004/dev',
         pr_number: 45,
         title: 'Add webhook verification',
-        author: 'alice',
+        author: 'dev11062004',
         head_sha: 'abcdef123456',
         base_sha: '123456abcdef',
         status: 'open',
@@ -258,15 +278,15 @@ describe('UI/UX Interactive Integration Suite', () => {
       },
     ]);
     vi.mocked(api.getRepositoryStats).mockResolvedValue({
-      repo_id: 2,
-      repo_name: 'acme-corp/analytics-dashboard',
+      repo_id: 3,
+      repo_name: 'dev11062004/dev',
       total_findings: 1,
       by_severity: { critical: 1, high: 0, medium: 0, low: 0 },
       by_category: { security: 1 },
     });
 
     render(
-      <MemoryRouter initialEntries={['/repos/2/pulls']}>
+      <MemoryRouter initialEntries={['/repos/3/pulls']}>
         <Routes>
           <Route path="/repos/:repoId/pulls" element={<PRListPage />} />
         </Routes>
@@ -277,15 +297,15 @@ describe('UI/UX Interactive Integration Suite', () => {
 
     vi.mocked(api.getPullRequest).mockResolvedValue({
       id: 4,
-      repo_id: 2,
-      repo_name: 'acme-corp/analytics-dashboard',
+      repo_id: 3,
+      repo_name: 'dev11062004/dev',
       pr_number: 45,
       title: 'Add webhook verification',
-      author: 'alice',
+      author: 'dev11062004',
       head_sha: 'abcdef123456',
       base_sha: '123456abcdef',
       status: 'open',
-      html_url: 'https://github.com/acme-corp/analytics-dashboard/pull/45',
+      html_url: 'https://github.com/dev11062004/dev/pull/45',
       created_at: null,
       latest_review: {
         id: 1,
@@ -348,13 +368,11 @@ describe('UI/UX Interactive Integration Suite', () => {
     expect(screen.getByText('SEC001')).toBeInTheDocument();
     expect(screen.getByText('BUG003')).toBeInTheDocument();
 
-    // Filter by Critical
     fireEvent.click(screen.getByRole('button', { name: /Crit \(1\)/i }));
     expect(screen.getByText('SEC001')).toBeInTheDocument();
     expect(screen.queryByText('BUG003')).not.toBeInTheDocument();
 
-    // Switch to Benchmarks tab
-    fireEvent.click(screen.getByRole('button', { name: /Sandboxed Benchmarks & Memory/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Sandboxed Benchmarks & Memory/i }));
     expect(await screen.findByText('No Benchmark Telemetry Yet')).toBeInTheDocument();
   });
 
@@ -413,7 +431,7 @@ describe('UI/UX Interactive Integration Suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sync Vector Store/i }));
     expect(await screen.findByText(/Knowledge base updated! 13 rules and 5 historical findings indexed/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Rule Knowledge Catalog/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Rule Knowledge Catalog/i }));
     expect(screen.getByText('Dangerous Dynamic Code Execution')).toBeInTheDocument();
   });
 
@@ -470,7 +488,7 @@ describe('UI/UX Interactive Integration Suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cursor IDE/i }));
     expect(screen.getByText('.cursor/mcp.json')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Interactive Playground/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Interactive Playground/i }));
     fireEvent.click(screen.getByRole('button', { name: /Run Tool via MCP/i }));
 
     await waitFor(() => {
@@ -480,7 +498,7 @@ describe('UI/UX Interactive Integration Suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /Raw JSON/i }));
     expect(screen.getByText(/"rule_id": "SEC001"/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Resources & Prompts/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Resources & Prompts/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Read$/i }));
     expect(await screen.findByText(/Preview: coderefactor:\/\/rules/i)).toBeInTheDocument();
   });

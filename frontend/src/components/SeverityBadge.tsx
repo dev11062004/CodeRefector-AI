@@ -64,9 +64,9 @@ export const SeverityBadge: React.FC<SeverityBadgeProps> = ({
     default:
       return (
         <span
-          className={`inline-flex items-center font-semibold rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/30 ${sizeClasses[size]} ${className}`}
+          className={`inline-flex items-center font-semibold rounded-full bg-secondary text-foreground border border-border ${sizeClasses[size]} ${className}`}
         >
-          {showIcon && <Info className={`${iconSize} text-violet-600 dark:text-violet-300`} />}
+          {showIcon && <Info className={`${iconSize} text-muted-foreground`} />}
           Low
         </span>
       );

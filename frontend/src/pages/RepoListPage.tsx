@@ -12,7 +12,6 @@ import {
   Clock,
   Activity,
 } from 'lucide-react';
-
 import { useAuth } from '../context/AuthContext';
 import { TrackRepoModal } from '../components/TrackRepoModal';
 import { Button } from '../components/ui/Button';
@@ -20,6 +19,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { StatChip } from '../components/ui/StatChip';
 import { Skeleton } from '../components/ui/Skeleton';
+import { ToggleGroup, ToggleGroupItem } from '../components/ui/ToggleGroup';
 import { HealthScoreGauge } from '../components/analytics/HealthScoreGauge';
 import { TrendLineChart } from '../components/analytics/TrendLineChart';
 import { CategoryDistribution } from '../components/analytics/CategoryDistribution';
@@ -101,48 +101,46 @@ export const RepoListPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-12 space-y-8">
-      {/* ChatDeck Signature Gradient Hero Ribbon */}
-      <div className="bg-gradient-to-r from-violet-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-violet-500/20 via-transparent to-transparent pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* ChatDeck Clean Header Surface */}
+      <div className="border border-border bg-muted/40 rounded-xl p-6 sm:p-8 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 font-medium backdrop-blur-sm">
-                {repos.length} Repositories
-              </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 font-medium">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <Badge variant="outline" size="sm">
+                {repos.length} {repos.length === 1 ? 'Repository' : 'Repositories'}
+              </Badge>
+              <Badge variant={totalOpenPRs > 0 ? 'success' : 'secondary'} size="sm">
                 {totalOpenPRs} Open PRs
-              </span>
+              </Badge>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               CodeRefactor Dashboard
             </h1>
-            <p className="text-sm text-violet-200 mt-1 max-w-xl">
+            <p className="text-sm text-muted-foreground mt-1.5 max-w-xl">
               Automated AST static analysis, RAG-grounded Groq reviews, and sandboxed performance telemetry.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <Button
-              variant="hero"
+              variant="primary"
               size="sm"
               onClick={handleOpenTrackModal}
-              className="rounded-xl"
+              className="rounded-full px-4 h-9"
               icon={<Plus className="w-3.5 h-3.5" />}
             >
               Track Repository
             </Button>
 
             <Button
-              variant="hero-outline"
+              variant="outline"
               size="sm"
               onClick={() => {
                 loadRepos();
                 if (activeTab === 'analytics') loadAnalytics();
               }}
               disabled={loading || analyticsLoading}
-              className="rounded-xl"
+              className="rounded-full px-4 h-9"
               icon={<RefreshCw className={`w-3.5 h-3.5 ${loading || analyticsLoading ? 'animate-spin' : ''}`} />}
             >
               Refresh
@@ -151,31 +149,22 @@ export const RepoListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Tab Switcher (ChatDeck Pill Switcher) */}
+      {/* Main Pill Switcher (ChatDeck ToggleGroup) */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="inline-flex items-center gap-1.5 p-1 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-x-auto max-w-full">
-          <button
-            onClick={() => setActiveTab('repositories')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'repositories'
-                ? 'bg-white dark:bg-neutral-800 text-violet-600 dark:text-violet-400 shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-              }`}
-          >
+        <ToggleGroup
+          value={activeTab}
+          onValueChange={(val) => setActiveTab(val as 'repositories' | 'analytics')}
+        >
+          <ToggleGroupItem value="repositories">
             <FolderGit2 className="w-3.5 h-3.5" />
             <span>Tracked Repositories ({repos.length})</span>
-          </button>
+          </ToggleGroupItem>
 
-          <button
-            onClick={() => setActiveTab('analytics')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'analytics'
-                ? 'bg-white dark:bg-neutral-800 text-violet-600 dark:text-violet-400 shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-              }`}
-          >
+          <ToggleGroupItem value="analytics">
             <Activity className="w-3.5 h-3.5" />
             <span>Quality Trends &amp; Benchmark Analytics</span>
-          </button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
       {activeTab === 'analytics' ? (
@@ -188,15 +177,15 @@ export const RepoListPage: React.FC = () => {
           ) : (
             <>
               {repos.length > 0 && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-sm">
-                  <div className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 font-medium">
-                    <FolderGit2 className="w-4 h-4 text-violet-500" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-card border border-border shadow-sm">
+                  <div className="flex items-center gap-2 text-sm text-foreground font-medium">
+                    <FolderGit2 className="w-4 h-4 text-muted-foreground" />
                     <span>Select Repository for Deep Dive Trends:</span>
                   </div>
                   <select
                     value={selectedRepoId || ''}
                     onChange={(e) => setSelectedRepoId(Number(e.target.value))}
-                    className="w-full sm:w-auto bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-200 text-xs rounded-xl px-3.5 py-2 focus:ring-2 focus:ring-violet-500 outline-none"
+                    className="w-full sm:w-auto bg-background border border-border text-foreground text-xs rounded-lg px-3.5 py-2 focus:ring-2 focus:ring-ring outline-none"
                   >
                     {repos.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -255,7 +244,7 @@ export const RepoListPage: React.FC = () => {
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="p-6 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 space-y-4"
+                  className="p-6 rounded-xl bg-card border border-border space-y-4"
                 >
                   <div className="flex items-center justify-between">
                     <Skeleton variant="circle" className="w-10 h-10" />
@@ -263,7 +252,7 @@ export const RepoListPage: React.FC = () => {
                   </div>
                   <Skeleton variant="text" width="70%" />
                   <Skeleton variant="text" width="40%" />
-                  <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex justify-between">
+                  <div className="pt-4 border-t border-border flex justify-between">
                     <Skeleton variant="text" width="80px" />
                     <Skeleton variant="text" width="40px" />
                   </div>
@@ -277,17 +266,18 @@ export const RepoListPage: React.FC = () => {
             </div>
           ) : repos.length === 0 ? (
             <Card elevation="default" className="my-12 p-8 sm:p-12 text-center max-w-2xl mx-auto border-dashed">
-              <div className="w-14 h-14 rounded-2xl bg-violet-500/10 border border-violet-500/25 flex items-center justify-center mx-auto mb-4 text-violet-600 dark:text-violet-400">
+              <div className="w-14 h-14 rounded-xl bg-secondary border border-border flex items-center justify-center mx-auto mb-4 text-foreground">
                 <FolderGit2 className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-neutral-900 dark:text-white">No repositories connected yet</h3>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-2 mb-6 max-w-md mx-auto leading-relaxed">
+              <h3 className="text-lg font-bold text-foreground">No repositories connected yet</h3>
+              <p className="text-sm text-muted-foreground mt-2 mb-6 max-w-md mx-auto leading-relaxed">
                 Connect your GitHub repositories to start receiving automated AST vulnerability detection, sandboxed performance benchmarks, and instant AI review comments.
               </p>
               <Button
                 variant="primary"
                 size="md"
                 onClick={handleOpenTrackModal}
+                className="rounded-full"
                 icon={<Plus className="w-4 h-4" />}
               >
                 Track Your First Repository
@@ -300,26 +290,25 @@ export const RepoListPage: React.FC = () => {
                   <Card
                     elevation="default"
                     interactive
-                    glow="violet"
                     className="p-6 h-full flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-4">
-                        <div className="w-11 h-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-violet-600 dark:text-violet-400 group-hover:scale-105 transition-transform">
+                        <div className="w-11 h-11 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground group-hover:scale-105 transition-transform">
                           <FolderGit2 className="w-5 h-5" />
                         </div>
 
-                        <Badge variant="neutral" size="sm" className="font-mono">
+                        <Badge variant="outline" size="sm" className="font-mono">
                           <GitBranch className="w-3 h-3" />
                           {repo.default_branch || 'main'}
                         </Badge>
                       </div>
 
-                      <h2 className="text-base font-bold text-neutral-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors truncate">
+                      <h2 className="text-base font-bold text-foreground group-hover:opacity-80 transition-opacity truncate">
                         {repo.full_name}
                       </h2>
 
-                      <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 mt-2">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
                         <span className="font-mono text-[11px]">#{repo.id}</span>
                         {repo.latest_activity && (
                           <>
@@ -333,7 +322,7 @@ export const RepoListPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="pt-5 mt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+                    <div className="pt-5 mt-6 border-t border-border flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <StatChip
                           label="Open"
@@ -343,7 +332,7 @@ export const RepoListPage: React.FC = () => {
                         <StatChip label="Total" value={repo.total_prs} variant="neutral" />
                       </div>
 
-                      <div className="w-7 h-7 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 group-hover:text-violet-600 dark:group-hover:text-violet-400 group-hover:translate-x-0.5 transition-all">
+                      <div className="w-7 h-7 rounded-lg bg-secondary border border-border flex items-center justify-center text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all">
                         <ArrowRight className="w-4 h-4" />
                       </div>
                     </div>
@@ -358,7 +347,9 @@ export const RepoListPage: React.FC = () => {
       <TrackRepoModal
         isOpen={trackModalOpen}
         onClose={() => setTrackModalOpen(false)}
-        onSuccess={loadRepos}
+        onSuccess={() => {
+          loadRepos();
+        }}
       />
     </div>
   );

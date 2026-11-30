@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { Badge } from '../components/ui/Badge';
 import { Skeleton } from '../components/ui/Skeleton';
 
 export const PRListPage: React.FC = () => {
@@ -67,34 +68,34 @@ export const PRListPage: React.FC = () => {
       {/* Back Link */}
       <Link
         to="/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 dark:text-neutral-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors mb-6"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to Repositories</span>
       </Link>
 
-      {/* Gradient Hero Banner */}
-      <div className="bg-gradient-to-r from-violet-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden mb-6">
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Clean Shadcn Header Banner */}
+      <div className="border border-border bg-muted/40 rounded-xl p-6 shadow-sm mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{repoName}</h1>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 font-medium">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{repoName}</h1>
+              <Badge variant="outline" size="sm">
                 {prs.length} Pull Requests
-              </span>
+              </Badge>
             </div>
-            <p className="text-sm text-violet-200 mt-1">
+            <p className="text-sm text-muted-foreground mt-1.5">
               Pull requests reviewed with automated AST rule checking and Groq AI code suggestions.
             </p>
           </div>
 
           <Button
-            variant="hero-outline"
+            variant="primary"
             size="sm"
             onClick={handleSyncAndRefresh}
             disabled={loading || syncing}
             icon={<RefreshCw className={`w-3.5 h-3.5 ${loading || syncing ? 'animate-spin' : ''}`} />}
-            className="rounded-xl self-start sm:self-auto"
+            className="rounded-full px-4 h-9 self-start sm:self-auto"
           >
             {syncing ? 'Syncing GitHub...' : 'Sync & Refresh'}
           </Button>
@@ -105,8 +106,8 @@ export const PRListPage: React.FC = () => {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-6">
           <Card elevation="default" className="p-4">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium block">Total Findings</span>
-            <span className="text-2xl font-bold text-neutral-900 dark:text-white mt-1 block font-mono">
+            <span className="text-xs text-muted-foreground font-medium block">Total Findings</span>
+            <span className="text-2xl font-bold text-foreground mt-1 block font-mono">
               {stats.total_findings}
             </span>
           </Card>
@@ -140,7 +141,7 @@ export const PRListPage: React.FC = () => {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-between"
+              className="p-5 rounded-xl bg-card border border-border flex items-center justify-between"
             >
               <div className="flex items-center space-x-4">
                 <Skeleton variant="circle" className="w-9 h-9" />
@@ -160,46 +161,46 @@ export const PRListPage: React.FC = () => {
         </div>
       ) : prs.length === 0 ? (
         <Card elevation="default" className="my-12 p-8 text-center max-w-xl mx-auto border-dashed">
-          <div className="w-12 h-12 rounded-xl bg-violet-500/10 border border-violet-500/25 flex items-center justify-center mx-auto mb-3 text-violet-600 dark:text-violet-400">
+          <div className="w-12 h-12 rounded-xl bg-secondary border border-border flex items-center justify-center mx-auto mb-3 text-foreground">
             <GitPullRequest className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-neutral-900 dark:text-white">No pull requests analyzed yet</h3>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+          <h3 className="text-base font-bold text-foreground">No pull requests analyzed yet</h3>
+          <p className="text-xs text-muted-foreground mt-1">
             Open a pull request on GitHub or trigger a webhook event to start automated review.
           </p>
         </Card>
       ) : (
-        <Card elevation="default" className="overflow-hidden mt-6 divide-y divide-neutral-200 dark:divide-neutral-800">
+        <Card elevation="default" className="overflow-hidden mt-6 divide-y divide-border">
           {prs.map((pr) => (
             <Link
               key={pr.id}
               to={`/pulls/${pr.id}`}
-              className="p-5 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors group"
+              className="p-5 flex items-center justify-between hover:bg-muted/40 transition-colors group"
             >
               <div className="flex items-start gap-4 min-w-0 pr-4">
-                <div className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/25 flex items-center justify-center text-violet-600 dark:text-violet-400 flex-shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                <div className="w-10 h-10 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground flex-shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
                   <GitPullRequest className="w-5 h-5" />
                 </div>
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                    <span className="font-mono text-xs font-bold text-violet-600 dark:text-violet-400">
+                    <span className="font-mono text-xs font-bold text-muted-foreground">
                       #{pr.pr_number}
                     </span>
-                    <h2 className="text-sm font-semibold text-neutral-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-300 transition-colors truncate">
+                    <h2 className="text-sm font-semibold text-foreground group-hover:opacity-80 transition-opacity truncate">
                       {pr.title || 'Untitled Pull Request'}
                     </h2>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400 flex-wrap">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                     <span className="flex items-center gap-1">
                       <UserIcon className="w-3 h-3" />
-                      <span className="text-neutral-700 dark:text-neutral-300 font-medium">
+                      <span className="text-foreground font-medium">
                         @{pr.author || 'unknown'}
                       </span>
                     </span>
                     <span>•</span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] bg-secondary px-1.5 py-0.5 rounded border border-border text-foreground">
                       <GitCommit className="w-3 h-3" />
                       {pr.head_sha.substring(0, 7)}
                     </span>
@@ -247,7 +248,7 @@ export const PRListPage: React.FC = () => {
                   )}
                 </div>
 
-                <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:text-violet-600 dark:group-hover:text-violet-300 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
               </div>
             </Link>
           ))}

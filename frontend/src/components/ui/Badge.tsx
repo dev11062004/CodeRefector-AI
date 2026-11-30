@@ -1,8 +1,8 @@
 import React from 'react';
-import { twMerge } from 'tailwind-merge';
+import { cn } from '../../lib/utils';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'brand' | 'neutral' | 'success' | 'warning' | 'danger' | 'purple' | 'outline';
+  variant?: 'default' | 'brand' | 'neutral' | 'secondary' | 'success' | 'warning' | 'danger' | 'purple' | 'outline';
   size?: 'sm' | 'md';
   dot?: boolean;
   icon?: React.ReactNode;
@@ -23,34 +23,36 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   const variantClasses = {
-    brand: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/25',
-    neutral: 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700',
+    default: 'bg-primary text-primary-foreground border border-transparent',
+    brand: 'bg-primary text-primary-foreground border border-transparent',
+    secondary: 'bg-secondary text-secondary-foreground border border-border',
+    neutral: 'bg-secondary text-secondary-foreground border border-border',
     success: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25',
     warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25',
     danger: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/25',
-    purple: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25',
-    outline: 'bg-transparent text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700',
+    purple: 'bg-secondary text-foreground border border-border',
+    outline: 'bg-transparent text-foreground border border-border',
   };
 
   const dotColorClasses = {
-    brand: 'bg-violet-500',
-    neutral: 'bg-neutral-400',
+    default: 'bg-primary-foreground',
+    brand: 'bg-primary-foreground',
+    secondary: 'bg-neutral-500',
+    neutral: 'bg-neutral-500',
     success: 'bg-emerald-500',
     warning: 'bg-amber-500',
     danger: 'bg-rose-500',
-    purple: 'bg-indigo-500',
+    purple: 'bg-neutral-500',
     outline: 'bg-neutral-500',
   };
 
   return (
     <span
-      className={twMerge('inline-flex items-center select-none', sizeClasses[size], variantClasses[variant], className)}
+      className={cn('inline-flex items-center select-none whitespace-nowrap', sizeClasses[size], variantClasses[variant], className)}
       {...props}
     >
       {dot && (
-        <span
-          className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotColorClasses[variant]}`}
-        />
+        <span className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0', dotColorClasses[variant])} />
       )}
       {icon && <span className="flex-shrink-0">{icon}</span>}
       <span>{children}</span>

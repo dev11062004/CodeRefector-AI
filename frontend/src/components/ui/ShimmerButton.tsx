@@ -1,4 +1,5 @@
 import React, { CSSProperties } from 'react';
+import { cn } from '../../lib/utils';
 
 export interface ShimmerButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   shimmerColor?: string;
@@ -17,7 +18,7 @@ export const ShimmerButton = React.forwardRef<HTMLButtonElement, ShimmerButtonPr
       shimmerSize = '0.05em',
       shimmerDuration = '3s',
       borderRadius = '100px',
-      background = 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)',
+      background = 'rgba(0, 0, 0, 1)',
       className = '',
       children,
       ...props
@@ -27,6 +28,7 @@ export const ShimmerButton = React.forwardRef<HTMLButtonElement, ShimmerButtonPr
     return (
       <button
         ref={ref}
+        type={props.type || 'button'}
         style={
           {
             '--spread': '90deg',
@@ -37,7 +39,11 @@ export const ShimmerButton = React.forwardRef<HTMLButtonElement, ShimmerButtonPr
             '--bg': background,
           } as CSSProperties
         }
-        className={`group relative z-0 inline-flex cursor-pointer items-center justify-center overflow-hidden [border-radius:var(--radius)] border border-white/15 px-6 py-3 whitespace-nowrap text-white [background:var(--bg)] transform-gpu transition-transform duration-300 ease-in-out active:translate-y-px shadow-md shadow-violet-500/25 ${className}`}
+        className={cn(
+          'group relative z-0 inline-flex cursor-pointer items-center justify-center overflow-hidden [border-radius:var(--radius)] border border-white/15 px-6 py-3 whitespace-nowrap text-white [background:var(--bg)]',
+          'transform-gpu transition-transform duration-300 ease-in-out active:translate-y-px shadow-sm dark:border-white/25',
+          className
+        )}
         {...props}
       >
         {/* Spark container */}
@@ -47,10 +53,17 @@ export const ShimmerButton = React.forwardRef<HTMLButtonElement, ShimmerButtonPr
           </div>
         </div>
 
-        <span className="relative z-10 inline-flex items-center gap-2">{children}</span>
+        <span className="relative z-10 inline-flex items-center gap-2 font-medium">{children}</span>
 
         {/* Highlight */}
-        <div className="absolute inset-0 size-full rounded-full px-4 py-1.5 text-sm font-medium shadow-[inset_0_-8px_10px_#ffffff1f] transform-gpu transition-all duration-300 ease-in-out group-hover:shadow-[inset_0_-6px_10px_#ffffff3f] group-active:shadow-[inset_0_-10px_10px_#ffffff3f]" />
+        <div
+          className={cn(
+            'absolute inset-0 size-full rounded-2xl px-4 py-1.5 text-sm font-medium shadow-[inset_0_-8px_10px_#ffffff1f]',
+            'transform-gpu transition-all duration-300 ease-in-out',
+            'group-hover:shadow-[inset_0_-6px_10px_#ffffff3f]',
+            'group-active:shadow-[inset_0_-10px_10px_#ffffff3f]'
+          )}
+        />
 
         {/* Backdrop */}
         <div className="absolute [inset:var(--cut)] -z-20 [border-radius:var(--radius)] [background:var(--bg)]" />

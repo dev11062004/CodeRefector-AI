@@ -73,7 +73,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
         {/* Modal Header */}
         <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-600 dark:text-violet-400">
+            <div className="w-9 h-9 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground">
               <FolderGit2 className="w-4 h-4" />
             </div>
             <div>

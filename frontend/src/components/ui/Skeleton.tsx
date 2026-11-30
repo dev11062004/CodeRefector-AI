@@ -1,30 +1,39 @@
 import React from 'react';
+import { cn } from '../../lib/utils';
 
 export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'text' | 'rect' | 'circle' | 'card';
-  width?: string;
-  height?: string;
+  variant?: 'line' | 'circle' | 'card' | 'text';
+  width?: string | number;
+  height?: string | number;
 }
 
 export const Skeleton: React.FC<SkeletonProps> = ({
-  variant = 'rect',
+  variant = 'line',
   width,
   height,
   className = '',
   style,
   ...props
 }) => {
-  const variantStyles = {
-    text: 'h-4 rounded-md',
-    rect: 'rounded-xl',
+  const baseClass = 'animate-pulse bg-muted';
+
+  const variantClasses = {
+    line: 'h-4 rounded-md',
+    text: 'h-3 rounded',
     circle: 'rounded-full',
-    card: 'rounded-2xl h-48',
+    card: 'rounded-xl border border-border bg-muted/50',
+  };
+
+  const inlineStyle: React.CSSProperties = {
+    width: width !== undefined ? (typeof width === 'number' ? `${width}px` : width) : undefined,
+    height: height !== undefined ? (typeof height === 'number' ? `${height}px` : height) : undefined,
+    ...style,
   };
 
   return (
     <div
-      className={`animate-pulse bg-neutral-200/70 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-800 ${variantStyles[variant]} ${className}`}
-      style={{ width, height, ...style }}
+      className={cn(baseClass, variantClasses[variant], className)}
+      style={inlineStyle}
       {...props}
     />
   );

@@ -25,18 +25,18 @@ export const PRStatusBadge: React.FC<PRStatusBadgeProps> = ({
     case 'merged':
       return (
         <span
-          className={`inline-flex items-center font-medium bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/30 ${sizeClasses[size]} ${className}`}
+          className={`inline-flex items-center font-medium bg-secondary text-foreground border border-border ${sizeClasses[size]} ${className}`}
         >
-          <GitMerge className={`${iconSize} text-violet-600 dark:text-violet-400`} />
+          <GitMerge className={`${iconSize} text-foreground`} />
           Merged
         </span>
       );
     case 'in_progress':
       return (
         <span
-          className={`inline-flex items-center font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 animate-pulse ${sizeClasses[size]} ${className}`}
+          className={`inline-flex items-center font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 animate-pulse ${sizeClasses[size]} ${className}`}
         >
-          <RefreshCw className={`${iconSize} animate-spin text-indigo-600 dark:text-indigo-400`} />
+          <RefreshCw className={`${iconSize} animate-spin text-amber-600 dark:text-amber-400`} />
           Reviewing
         </span>
       );

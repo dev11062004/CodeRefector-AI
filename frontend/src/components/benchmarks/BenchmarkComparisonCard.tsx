@@ -48,9 +48,9 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
   if (!benchmark) {
     return (
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-8 text-center shadow-sm">
-        <Gauge className="w-12 h-12 text-violet-500 mx-auto mb-3 animate-pulse" />
-        <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">No Benchmark Telemetry Yet</h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-md mx-auto mt-1 mb-5">
+        <Gauge className="w-12 h-12 text-muted-foreground mx-auto mb-3 animate-pulse" />
+        <h3 className="text-base font-semibold text-foreground">No Benchmark Telemetry Yet</h3>
+        <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-5">
           Execute isolated sandboxed runtime profiling to measure execution latency, memory footprint, and detect regressions before merging.
         </p>
         {error && (
@@ -59,9 +59,10 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
           </div>
         )}
         <button
+          type="button"
           onClick={handleRunBenchmark}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-all disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-full shadow-sm transition-all disabled:opacity-50 cursor-pointer"
         >
           {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
           {loading ? 'Running Isolated Profiler...' : 'Run Performance Benchmark'}

@@ -26,8 +26,8 @@ const RootRoute: React.FC = () => {
   if (loading) {
     return (
       <div className="pt-36 pb-24 flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-2 border-violet-600 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">Loading CodeRefactor AI...</p>
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-muted-foreground">Loading CodeRefactor AI...</p>
       </div>
     );
   }
@@ -41,8 +41,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   if (loading) {
     return (
       <div className="pt-36 pb-24 flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-2 border-violet-600 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">Loading CodeRefactor AI...</p>
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-muted-foreground">Loading CodeRefactor AI...</p>
       </div>
     );
   }
@@ -59,7 +59,7 @@ export const App: React.FC = () => {
     <Router>
       <ScrollToTop />
       <AuthProvider>
-        <div className="min-h-screen bg-neutral-50/50 dark:bg-black text-neutral-900 dark:text-neutral-100 flex flex-col justify-between font-sans transition-colors selection:bg-violet-500/20 selection:text-violet-600 dark:selection:text-violet-300">
+        <div className="min-h-screen bg-background text-foreground flex flex-col justify-between font-sans transition-colors">
           <Navbar />
           <main className="flex-1">
             <Routes>

@@ -8,23 +8,56 @@ export default {
   theme: {
     extend: {
       colors: {
+        background: 'var(--background)',
+        foreground: 'var(--foreground)',
+        card: {
+          DEFAULT: 'var(--card)',
+          foreground: 'var(--card-foreground)',
+        },
+        popover: {
+          DEFAULT: 'var(--popover)',
+          foreground: 'var(--popover-foreground)',
+        },
+        primary: {
+          DEFAULT: 'var(--primary)',
+          foreground: 'var(--primary-foreground)',
+        },
+        secondary: {
+          DEFAULT: 'var(--secondary)',
+          foreground: 'var(--secondary-foreground)',
+        },
+        muted: {
+          DEFAULT: 'var(--muted)',
+          foreground: 'var(--muted-foreground)',
+        },
+        accent: {
+          DEFAULT: 'var(--accent)',
+          foreground: 'var(--accent-foreground)',
+        },
+        destructive: {
+          DEFAULT: 'var(--destructive)',
+          foreground: '#ffffff',
+        },
+        border: 'var(--border)',
+        input: 'var(--input)',
+        ring: 'var(--ring)',
         surface: {
-          0: 'var(--surface-0)',
-          1: 'var(--surface-1)',
-          2: 'var(--surface-2)',
-          3: 'var(--surface-3)',
+          0: 'var(--background)',
+          1: 'var(--card)',
+          2: 'var(--muted)',
+          3: 'var(--secondary)',
         },
         brand: {
-          50: '#f5f3ff',
-          100: '#ede9fe',
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#a78bfa',
-          500: '#8b5cf6',
-          600: '#7c3aed',
-          700: '#6d28d9',
-          800: '#5b21b6',
-          900: '#4c1d95',
+          50: '#fafafa',
+          100: '#f5f5f5',
+          200: '#e5e5e5',
+          300: '#d4d4d4',
+          400: '#a3a3a3',
+          500: '#737373',
+          600: '#171717',
+          700: '#171717',
+          800: '#262626',
+          900: '#0a0a0a',
         },
         severity: {
           critical: {
@@ -46,10 +79,10 @@ export default {
             glow: 'rgba(234, 179, 8, 0.20)',
           },
           low: {
-            text: '#6366f1',
-            bg: 'rgba(99, 102, 241, 0.12)',
-            border: 'rgba(99, 102, 241, 0.30)',
-            glow: 'rgba(99, 102, 241, 0.20)',
+            text: '#525252',
+            bg: 'rgba(115, 115, 115, 0.12)',
+            border: 'rgba(115, 115, 115, 0.30)',
+            glow: 'rgba(115, 115, 115, 0.20)',
           },
           clean: {
             text: '#10b981',
@@ -60,20 +93,40 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['Inter', 'Geist', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        heading: ['Inter', 'Geist', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['Geist Mono', 'JetBrains Mono', 'monospace'],
       },
-      boxShadow: {
-        'glow-sky': '0 0 25px -5px rgba(124, 58, 237, 0.25)',
-        'glow-violet': '0 0 25px -5px rgba(124, 58, 237, 0.28)',
-        'glow-indigo': '0 0 25px -5px rgba(99, 102, 241, 0.25)',
-        'glow-rose': '0 0 25px -5px rgba(244, 63, 94, 0.25)',
-        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.05)',
-        'card-hover': '0 10px 25px -5px rgba(124, 58, 237, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.08)',
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+        xl: 'calc(var(--radius) + 4px)',
+        '2xl': 'calc(var(--radius) * 1.8)',
+        '4xl': 'calc(var(--radius) * 2.6)',
+      },
+      keyframes: {
+        marquee: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(calc(-100% - var(--gap, 2rem)))' },
+        },
+        'marquee-vertical': {
+          from: { transform: 'translateY(0)' },
+          to: { transform: 'translateY(calc(-100% - var(--gap, 2rem)))' },
+        },
+        'fade-in-up': {
+          from: { opacity: '0', transform: 'translateY(20px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        marquee: 'marquee var(--duration, 40s) infinite linear',
+        'marquee-vertical': 'marquee-vertical var(--duration, 40s) linear infinite',
+        'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
       },
       borderColor: {
-        subtle: 'var(--border-subtle)',
-        prominent: 'var(--border-prominent)',
+        subtle: 'var(--border)',
+        prominent: 'var(--ring)',
       },
     },
   },

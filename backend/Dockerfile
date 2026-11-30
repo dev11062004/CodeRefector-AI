@@ -13,9 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Install python dependencies
+# Install python dependencies (skip optional heavy ML wheels; built-in TF-IDF RAG is active)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN grep -Ev '^(chromadb|sentence-transformers)' requirements.txt > /tmp/reqs.txt \
+    && pip install --no-cache-dir -r /tmp/reqs.txt \
+    && rm -f /tmp/reqs.txt
 
 # Install node dependencies for JS parser helper
 COPY app/scripts/package.json app/scripts/package.json

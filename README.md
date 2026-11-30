@@ -1,5 +1,8 @@
 # CodeRefactor AI — Automated PR Review & Analysis Platform
 
+> **Live Demo:** [https://code-refector-ai.vercel.app](https://code-refector-ai.vercel.app)  
+> Open the live app and click **"Try Instant Demo"** to explore repositories, PR reviews, AST findings, RAG semantic search, and the interactive MCP Hub immediately.
+
 An automated code review, static analysis, and sandboxed runtime performance profiling platform designed to integrate seamlessly with GitHub Pull Requests. It combines AST-based static analysis rule checking (Python & JS/TS) with Groq Cloud LLM code reviews to post actionable, inline suggestions directly back to pull requests while preventing duplicate comments and profiling execution time & memory footprint.
 
 ---

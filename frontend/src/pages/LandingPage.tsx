@@ -123,7 +123,7 @@ export const LandingPage: React.FC = () => {
           {[
             { label: 'AST Latency', val: '0.42 ms', sub: '-4.8% vs base' },
             { label: 'HMAC Digest', val: '0.18 ms', sub: 'SHA-256 verify' },
-            { label: 'Peak Memory', val: '0.10 MB', sub: 'Isolated RSS' },
+            { label: 'Peak Memory', val: '0.10 MiB', sub: 'Sample Python allocations' },
             { label: 'Gate Status', val: 'Stable', sub: '< 10% threshold' },
           ].map((b) => (
             <div key={b.label} className="p-4 rounded-xl bg-muted/40 border border-border">
@@ -174,7 +174,7 @@ export const LandingPage: React.FC = () => {
               Automated AI Code Reviews for GitHub PRs.
             </h1>
             <p className="mt-6 text-base sm:text-lg leading-8 text-neutral-600 dark:text-neutral-400 max-w-3xl mx-auto">
-              Intercept pull requests, catch critical vulnerabilities with deterministic AST inspection, benchmark runtime latency, and get inline patches in seconds.
+              Review pull requests, catch risks with deterministic AST inspection, compare Python parsing costs across commits, and get inline suggestions.
             </p>
           </Reveal>
 

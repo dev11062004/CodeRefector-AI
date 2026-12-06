@@ -86,7 +86,8 @@ class LightweightVectorIndex:
             if where:
                 matches = True
                 for k, v in where.items():
-                    if meta.get(k) != v:
+                    matched = meta.get(k) in v["$in"] if isinstance(v, dict) else meta.get(k) == v
+                    if not matched:
                         matches = False
                         break
                 if not matches:
@@ -264,6 +265,7 @@ class VectorStoreService:
         category: str = "general",
         repo_id: Optional[int] = None,
         pr_number: Optional[int] = None,
+        repo_name: str = "",
     ):
         """Index a resolved or reviewed finding into historical vector store."""
         doc_id = f"finding_{finding_id}"
@@ -280,6 +282,7 @@ class VectorStoreService:
             "severity": severity,
             "category": category,
             "repo_id": repo_id or 0,
+            "repo_key": f"{repo_id}:{repo_name}" if repo_name else "",
             "pr_number": pr_number or 0,
         }
 
@@ -302,12 +305,17 @@ class VectorStoreService:
         n_results: int = 3,
         filter_rule_id: Optional[str] = None,
         filter_repo_id: Optional[int] = None,
+        allowed_repo_keys: Optional[set[str]] = None,
     ) -> List[Dict[str, Any]]:
         """Retrieve similar past code findings and accepted fixes."""
         where: Dict[str, Any] = {}
         if filter_rule_id:
             where["rule_id"] = filter_rule_id.upper()
-        if filter_repo_id:
+        if allowed_repo_keys is not None:
+            if not allowed_repo_keys:
+                return []
+            where["repo_key"] = {"$in": sorted(allowed_repo_keys)}
+        if filter_repo_id is not None:
             where["repo_id"] = filter_repo_id
 
         where_clause = where if where else None
@@ -317,7 +325,7 @@ class VectorStoreService:
                 res = self.history_collection.query(
                     query_texts=[query_text],
                     n_results=n_results,
-                    where=where_clause,
+                    where={"$and": [{key: value} for key, value in where.items()]} if len(where) > 1 else where_clause,
                 )
                 return self._format_results(res)
             except Exception as e:

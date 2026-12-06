@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db.models import Finding, ReviewRun, PullRequest
-from app.core.security import verify_api_token
+from app.core.security import repository_access, verify_api_token
 
 router = APIRouter(prefix="/findings", tags=["Findings"])
 
@@ -18,9 +18,10 @@ def list_findings(
     limit: int = Query(50, le=200),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
+    access=Depends(repository_access),
 ) -> List[Dict[str, Any]]:
     """Query findings with filters across reviews."""
-    query = db.query(Finding).join(ReviewRun, Finding.review_run_id == ReviewRun.id).join(PullRequest, ReviewRun.pr_id == PullRequest.id)
+    query = db.query(Finding).join(Finding.review_run).join(ReviewRun.pull_request).join(PullRequest.repository).filter(access)
 
     if repo_id is not None:
         query = query.filter(PullRequest.repo_id == repo_id)

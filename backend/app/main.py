@@ -1,11 +1,14 @@
 import logging
 from contextlib import asynccontextmanager
+from functools import partial
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from mcp.server.transport_security import TransportSecurityMiddleware
 from app.core.config import settings
 from app.db.session import init_db, SessionLocal
 from app.api.v1.router import api_v1_router
-from app.mcp.server import mcp_server
+from app.mcp.server import mcp_server, mcp_transport_security
+from app.mcp.access import scoped_sse
 from app.services.rag.indexer import rag_indexer
 
 logging.basicConfig(
@@ -54,7 +57,11 @@ app.add_middleware(
 app.include_router(api_v1_router)
 
 # Mount MCP Server-Sent Events (SSE) application for remote AI agents and IDEs
-app.mount("/mcp", mcp_server.sse_app())
+transport_security = mcp_transport_security()
+app.mount("/mcp", partial(
+    scoped_sse, mcp_server.sse_app(transport_security=transport_security),
+    TransportSecurityMiddleware(transport_security),
+))
 
 
 @app.get("/health", tags=["Health"])

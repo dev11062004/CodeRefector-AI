@@ -2,11 +2,10 @@ from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from app.db.session import get_db
-from app.db.models import Repository, PullRequest, ReviewRun, Finding, User
-from app.core.security import verify_api_token
-from app.core.jwt import get_optional_current_user
+from app.db.models import Repository, PullRequest, ReviewRun, Finding
+from app.core.security import repository_access, verify_api_token
 
 router = APIRouter(prefix="/analytics", tags=["Analytics & Trends"])
 
@@ -65,14 +64,10 @@ def calculate_health_score(findings_by_severity: Dict[str, int], total_prs: int)
 
 @router.get("/overview", dependencies=[Depends(verify_api_token)])
 def get_global_analytics(
-    current_user: Optional[User] = Depends(get_optional_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db), access=Depends(repository_access),
 ) -> Dict[str, Any]:
     """Get overall analytics across all tracked repositories for the current user/platform."""
-    repo_query = db.query(Repository)
-    if current_user:
-        repo_query = repo_query.filter(or_(Repository.user_id == current_user.id, Repository.user_id.is_(None)))
-    repos = repo_query.all()
+    repos = db.query(Repository).filter(access).all()
     repo_ids = [r.id for r in repos]
 
     if not repo_ids:
@@ -127,10 +122,10 @@ def get_global_analytics(
 @router.get("/repos/{repo_id}/trends", dependencies=[Depends(verify_api_token)])
 def get_repository_trends(
     repo_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db), access=Depends(repository_access),
 ) -> Dict[str, Any]:
     """Get time-series quality trends and health metrics for a specific repository."""
-    repo = db.query(Repository).filter(Repository.id == repo_id).first()
+    repo = db.query(Repository).filter(Repository.id == repo_id, access).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
 

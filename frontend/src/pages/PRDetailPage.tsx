@@ -259,7 +259,7 @@ export const PRDetailPage: React.FC = () => {
 
           <ToggleGroupItem value="benchmarks">
             <Gauge className="w-3.5 h-3.5" />
-            <span>Sandboxed Benchmarks &amp; Memory</span>
+            <span>Python Parsing Benchmark</span>
             {benchmark && benchmark.regression_detected && (
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
             )}

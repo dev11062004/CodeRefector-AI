@@ -1,4 +1,4 @@
-import pytest
+import httpx
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, BenchmarkRun
 
 
@@ -58,7 +58,7 @@ def test_analytics_repo_trends(client, db_session):
     assert data["trends"][0]["critical"] == 1
 
 
-def test_benchmarks_lifecycle(client, db_session):
+def test_benchmarks_lifecycle(client, db_session, monkeypatch):
     repo = Repository(full_name="org/perf-test-repo", default_branch="main")
     db_session.add(repo)
     db_session.commit()
@@ -69,31 +69,51 @@ def test_benchmarks_lifecycle(client, db_session):
         pr_number=202,
         title="Optimize AST parser",
         author="bob",
-        head_sha="sha222",
-        base_sha="main",
+        head_sha="b" * 40,
+        base_sha="a" * 40,
         status="open"
     )
     db_session.add(pr)
     db_session.commit()
     db_session.refresh(pr)
 
-    # 1. Get PR benchmarks (should auto-generate first benchmark)
+    db_session.add(BenchmarkRun(pr_id=pr.id, commit_sha=pr.head_sha, benchmark_details={"suites": []}))
+    db_session.commit()
+    original_client = httpx.Client
+    refs = []
+
+    def github(request):
+        if request.url.path.endswith("/files"):
+            return httpx.Response(200, json=[{"status": "modified", "filename": "settings.py"}])
+        if request.url.path.endswith("/contents/settings.py"):
+            ref = request.url.params["ref"]
+            refs.append(ref)
+            # The extra code deliberately would raise if it were executed.
+            text = "x = 1\n" if ref.startswith("a") else "raise RuntimeError('not executed')\n" + "x = 1\n" * 900
+            return httpx.Response(200, text=text)
+        return httpx.Response(200, json={
+            "base": {"sha": "a" * 40, "repo": {"full_name": repo.full_name}},
+            "head": {"sha": "b" * 40, "repo": {"full_name": repo.full_name}},
+        })
+
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: original_client(transport=httpx.MockTransport(github), **kwargs))
     res = client.get(f"/api/v1/pulls/{pr.id}/benchmarks")
     assert res.status_code == 200
-    b_data = res.json()
-    assert b_data["pr_id"] == pr.id
-    assert "base_latency_ms" in b_data
-    assert "pr_latency_ms" in b_data
-    assert "base_memory_mb" in b_data
-    assert "pr_memory_mb" in b_data
-    assert len(b_data["suites"]) > 0
+    assert res.json() is None
+    assert refs == []
 
     # 2. Run new benchmark on demand
     run_res = client.post(f"/api/v1/pulls/{pr.id}/benchmarks/run")
     assert run_res.status_code == 200
     run_data = run_res.json()
     assert run_data["status"] == "completed"
-    assert "pr_latency_ms" in run_data
+    assert run_data["base_sha"] == "a" * 40
+    assert run_data["commit_sha"] == "b" * 40
+    assert sorted(refs) == ["a" * 40, "b" * 40]
+    assert run_data["regression_detected"] is True
+    assert run_data["pr_latency_ms"] > run_data["base_latency_ms"]
+    assert run_data["pr_memory_mb"] > run_data["base_memory_mb"]
+    assert client.get(f"/api/v1/pulls/{pr.id}/benchmarks").json() == run_data
 
     # 3. Get repository benchmark trends
     trend_res = client.get(f"/api/v1/repos/{repo.id}/benchmarks/trends")

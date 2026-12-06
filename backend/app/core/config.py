@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     DASHBOARD_API_TOKEN: Optional[str] = None
     JWT_SECRET: str = "coderefactor-jwt-secret-key-development"
     FRONTEND_URL: str = "http://localhost:5173"
+    MCP_PUBLIC_URL: str = ""
+    RENDER_EXTERNAL_HOSTNAME: str = ""
 
     # GitHub OAuth Application (for Login with GitHub)
     GITHUB_CLIENT_ID: str = ""

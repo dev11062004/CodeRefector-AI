@@ -2,9 +2,12 @@ import json
 import logging
 from typing import Any
 from contextlib import contextmanager
+from sqlalchemy import true
 from app.db.session import SessionLocal
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, BenchmarkRun
 from app.services.rag.knowledge_base import RULE_KNOWLEDGE_BASE
+from app.mcp.access import mcp_repository_access
+from app.services.benchmark_service import BENCHMARK_METHOD
 
 logger = logging.getLogger("coderefactor.mcp.resources")
 
@@ -51,7 +54,8 @@ def register_resources(server: Any) -> None:
     def get_repositories_list() -> str:
         """Returns all tracked repositories in CodeRefactor AI."""
         with get_session() as db:
-            repos = db.query(Repository).all()
+            access = mcp_repository_access.get()
+            repos = db.query(Repository).filter(access if access is not None else true()).all()
             result = [
                 {
                     "id": r.id,
@@ -73,7 +77,8 @@ def register_resources(server: Any) -> None:
             return json.dumps({"error": f"Invalid repo_id: {repo_id}"}, indent=2)
 
         with get_session() as db:
-            repo = db.query(Repository).filter(Repository.id == r_id).first()
+            access = mcp_repository_access.get()
+            repo = db.query(Repository).filter(Repository.id == r_id, access if access is not None else true()).first()
             if not repo:
                 return json.dumps({"error": f"Repository with ID {r_id} not found."}, indent=2)
 
@@ -109,7 +114,10 @@ def register_resources(server: Any) -> None:
             return json.dumps({"error": f"Invalid pr_id: {pr_id}"}, indent=2)
 
         with get_session() as db:
-            pr = db.query(PullRequest).filter(PullRequest.id == p_id).first()
+            access = mcp_repository_access.get()
+            pr = db.query(PullRequest).join(PullRequest.repository).filter(
+                PullRequest.id == p_id, access if access is not None else true(),
+            ).first()
             if not pr:
                 return json.dumps({"error": f"Pull request {p_id} not found."}, indent=2)
 
@@ -122,7 +130,8 @@ def register_resources(server: Any) -> None:
 
             latest_bench = (
                 db.query(BenchmarkRun)
-                .filter(BenchmarkRun.pr_id == pr.id)
+                .filter(BenchmarkRun.pr_id == pr.id, BenchmarkRun.commit_sha == pr.head_sha,
+                        BenchmarkRun.benchmark_details["method"].as_string() == BENCHMARK_METHOD)
                 .order_by(BenchmarkRun.id.desc())
                 .first()
             )

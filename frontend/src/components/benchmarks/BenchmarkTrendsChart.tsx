@@ -83,7 +83,7 @@ export const BenchmarkTrendsChart: React.FC<BenchmarkTrendsChartProps> = ({ tren
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            Memory (MB RSS)
+            Python allocations (MiB)
           </button>
         </div>
       </div>

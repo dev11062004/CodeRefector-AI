@@ -226,6 +226,7 @@ export interface BenchmarkSuiteDetail {
 }
 
 export interface BenchmarkRun {
+  base_sha?: string;
   id: number;
   pr_id: number;
   commit_sha: string;
@@ -236,7 +237,6 @@ export interface BenchmarkRun {
   base_memory_mb: number;
   pr_memory_mb: number;
   memory_change_pct: number;
-  cpu_usage_pct: number;
   test_cases_count: number;
   regression_detected: boolean;
   summary_verdict: 'pass' | 'warning' | 'regression' | 'improved' | 'stable';

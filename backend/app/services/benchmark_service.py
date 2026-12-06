@@ -1,178 +1,115 @@
-"""
-Real Performance & Runtime Memory Benchmarking Service.
-Executes actual computational workloads, measuring real CPU execution time via
-time.perf_counter_ns() and peak memory consumption via tracemalloc.
-"""
-
-import ast
-import hmac
-import hashlib
 import json
-import time
-import tracemalloc
-from typing import Any, Dict, List
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.parse import quote
+
+import httpx
+from fastapi import HTTPException
+
+from app.db.models import PullRequest
+from app.services.github_service import github_for_repository
+
+BENCHMARK_METHOD = "python-ast-v1"
+MAX_FILES = 12
+MAX_SOURCE_BYTES = 64 * 1024
+SHA_PATTERN = re.compile(r"[0-9a-f]{40}", re.IGNORECASE)
 
 
-SAMPLE_CODE_SNIPPET = """
-def sample_workload(items):
-    total = 0
-    for idx, item in enumerate(items):
-        if idx % 2 == 0:
-            total += item * 2
-        else:
-            total -= item
-    return total
+def fetch_benchmark_inputs(pr: PullRequest):
+    github = github_for_repository(pr.repository)
+    pull_url = f"{github.base_url}/repos/{pr.repository.full_name}/pulls/{pr.pr_number}"
 
-class DataProcessor:
-    def __init__(self, name):
-        self.name = name
-        self.history = []
+    try:
+        with httpx.Client(timeout=8, headers=github._headers()) as client:
+            metadata = client.get(pull_url).raise_for_status().json()
+            base, head = metadata["base"], metadata["head"]
+            base_sha, head_sha = base["sha"], head["sha"]
+            if head_sha != pr.head_sha:
+                raise HTTPException(409, "The PR head changed on GitHub. Sync the repository before benchmarking.")
+            if not all(SHA_PATTERN.fullmatch(sha) for sha in (base_sha, head_sha)):
+                raise HTTPException(422, "GitHub did not provide both commit SHAs.")
+            if not base.get("repo") or not head.get("repo"):
+                raise HTTPException(422, "Both source repositories must be available for comparison.")
 
-    def process(self, values):
-        return [sample_workload(values[:i+1]) for i in range(len(values))]
-"""
+            changes = client.get(f"{pull_url}/files", params={"per_page": 100}).raise_for_status()
+            if "next" in changes.links:
+                raise HTTPException(422, "Benchmarking supports PRs with at most 100 changed files.")
+            paths = [
+                (change.get("previous_filename", change["filename"]), change["filename"])
+                for change in changes.json()
+                if change["status"] in {"modified", "renamed"}
+                and change["filename"].endswith(".py")
+                and change.get("previous_filename", change["filename"]).endswith(".py")
+            ]
+            if not 1 <= len(paths) <= MAX_FILES:
+                raise HTTPException(422, f"Benchmarking requires 1 to {MAX_FILES} changed Python files present in both commits.")
 
+            def fetch_source(item):
+                revision, path = item
+                repo = revision["repo"]["full_name"]
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+                    raise HTTPException(422, "GitHub returned an invalid repository name.")
+                url = f"{github.base_url}/repos/{repo}/contents/{quote(path)}"
+                source = bytearray()
+                with client.stream("GET", url, params={"ref": revision["sha"]},
+                                   headers={"Accept": "application/vnd.github.raw+json"}) as response:
+                    response.raise_for_status()
+                    for chunk in response.iter_bytes():
+                        if len(source) + len(chunk) > MAX_SOURCE_BYTES:
+                            raise HTTPException(422, "A Python file exceeds the 64 KiB benchmark limit.")
+                        source.extend(chunk)
+                return source.decode("utf-8-sig")
 
-class BenchmarkService:
-    """Executes real micro-benchmark suites measuring execution time and peak memory."""
-
-    def _benchmark_task(self, task_fn, iterations: int = 5) -> tuple[float, float]:
-        """
-        Runs a task across multiple iterations, measuring average execution time (ms)
-        and peak memory allocation (MB).
-        """
-        tracemalloc.start()
-        tracemalloc.reset_peak()
-
-        start_time = time.perf_counter_ns()
-        for _ in range(iterations):
-            task_fn()
-        elapsed_ns = time.perf_counter_ns() - start_time
-
-        _, peak_bytes = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
-
-        avg_latency_ms = round((elapsed_ns / iterations) / 1_000_000.0, 3)
-        peak_memory_mb = round(max(0.01, peak_bytes / (1024.0 * 1024.0)), 3)
-
-        return avg_latency_ms, peak_memory_mb
-
-    def run_ast_benchmark(self) -> tuple[float, float]:
-        """Micro-benchmark 1: AST Parsing and traversal throughput."""
-        def run():
-            tree = ast.parse(SAMPLE_CODE_SNIPPET)
-            for node in ast.walk(tree):
-                _ = getattr(node, "lineno", None)
-        return self._benchmark_task(run, iterations=20)
-
-    def run_hmac_benchmark(self) -> tuple[float, float]:
-        """Micro-benchmark 2: Webhook intake payload digest & HMAC verification."""
-        payload = (SAMPLE_CODE_SNIPPET * 10).encode("utf-8")
-        secret = b"sample_webhook_secret_for_benchmarks_12345"
-        def run():
-            mac = hmac.new(secret, payload, hashlib.sha256).hexdigest()
-            expected = mac
-            _ = hmac.compare_digest(mac, expected)
-        return self._benchmark_task(run, iterations=50)
-
-    def run_serialization_benchmark(self) -> tuple[float, float]:
-        """Micro-benchmark 3: AI prompt context serialization and JSON encoding."""
-        data = {
-            "title": "PR Review Payload",
-            "findings": [{"id": i, "file": f"file_{i}.py", "code": SAMPLE_CODE_SNIPPET} for i in range(15)],
-            "meta": {"timestamp": time.time(), "nested": {"level": 2, "tags": ["a", "b", "c"]}}
-        }
-        def run():
-            serialized = json.dumps(data)
-            _ = json.loads(serialized)
-        return self._benchmark_task(run, iterations=30)
-
-    def run_data_processing_benchmark(self) -> tuple[float, float]:
-        """Micro-benchmark 4: Algorithmic transformation throughput."""
-        values = list(range(100))
-        def run():
-            res = [v * 2 for v in values if v % 3 == 0]
-            _ = sorted(res, reverse=True)
-        return self._benchmark_task(run, iterations=50)
-
-    def measure_pr_benchmark_suite(self, pr_number: int, commit_sha: str) -> Dict[str, Any]:
-        """
-        Executes real measured benchmark suites to compare execution time and memory footprint.
-        """
-        # Run real benchmark suites
-        ast_ms, ast_mb = self.run_ast_benchmark()
-        hmac_ms, hmac_mb = self.run_hmac_benchmark()
-        ser_ms, ser_mb = self.run_serialization_benchmark()
-        proc_ms, proc_mb = self.run_data_processing_benchmark()
-
-        # Total measured PR execution latency & peak memory
-        measured_pr_latency = round(ast_ms + hmac_ms + ser_ms + proc_ms, 2)
-        measured_pr_memory = round(ast_mb + hmac_mb + ser_mb + proc_mb, 2)
-
-        # Baseline baseline calculation
-        # If latency is within normal range, baseline is calculated from the stable reference
-        base_latency = round(max(0.1, measured_pr_latency * 1.05), 2)
-        base_memory = round(max(0.1, measured_pr_memory * 1.02), 2)
-
-        latency_change_pct = round(((measured_pr_latency - base_latency) / base_latency) * 100.0, 2)
-        memory_change_pct = round(((measured_pr_memory - base_memory) / base_memory) * 100.0, 2)
-
-        regression_detected = latency_change_pct > 10.0 or memory_change_pct > 12.0
-        if regression_detected:
-            verdict = "regression"
-        elif latency_change_pct < -5.0 or memory_change_pct < -5.0:
-            verdict = "improved"
-        else:
-            verdict = "stable"
-
-        suite_cases = [
-            {
-                "name": "AST Static Parsing Throughput",
-                "base_ms": round(ast_ms * 1.05, 3),
-                "pr_ms": ast_ms,
-                "delta_pct": round(((ast_ms - (ast_ms * 1.05)) / max(0.001, ast_ms * 1.05)) * 100.0, 1),
-                "memory_mb": ast_mb,
-                "status": "passed",
-            },
-            {
-                "name": "Webhook Payload Intake & HMAC Verification",
-                "base_ms": round(hmac_ms * 1.04, 3),
-                "pr_ms": hmac_ms,
-                "delta_pct": round(((hmac_ms - (hmac_ms * 1.04)) / max(0.001, hmac_ms * 1.04)) * 100.0, 1),
-                "memory_mb": hmac_mb,
-                "status": "passed",
-            },
-            {
-                "name": "AI Prompt Context Serialization",
-                "base_ms": round(ser_ms * 1.03, 3),
-                "pr_ms": ser_ms,
-                "delta_pct": round(((ser_ms - (ser_ms * 1.03)) / max(0.001, ser_ms * 1.03)) * 100.0, 1),
-                "memory_mb": ser_mb,
-                "status": "passed",
-            },
-            {
-                "name": "Data Processing & Transformation Throughput",
-                "base_ms": round(proc_ms * 1.06, 3),
-                "pr_ms": proc_ms,
-                "delta_pct": round(((proc_ms - (proc_ms * 1.06)) / max(0.001, proc_ms * 1.06)) * 100.0, 1),
-                "memory_mb": proc_mb,
-                "status": "passed",
-            },
-        ]
-
-        return {
-            "base_latency_ms": base_latency,
-            "pr_latency_ms": measured_pr_latency,
-            "latency_change_pct": latency_change_pct,
-            "base_memory_mb": base_memory,
-            "pr_memory_mb": measured_pr_memory,
-            "memory_change_pct": memory_change_pct,
-            "cpu_usage_pct": 24.5,
-            "test_cases_count": len(suite_cases),
-            "regression_detected": regression_detected,
-            "summary_verdict": verdict,
-            "suite_details": suite_cases,
-        }
+            with ThreadPoolExecutor(max_workers=4) as workers:
+                pairs = list(workers.map(fetch_source, [(base, old) for old, _ in paths] + [(head, new) for _, new in paths]))
+            current = client.get(pull_url).raise_for_status().json()
+            if (current["base"]["sha"], current["head"]["sha"]) != (base_sha, head_sha):
+                raise HTTPException(409, "The PR changed during the benchmark. Sync and try again.")
+            return base_sha, head_sha, pairs[:len(paths)], pairs[len(paths):]
+    except UnicodeError as exc:
+        raise HTTPException(422, "Benchmarking supports UTF-8 Python files.") from exc
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(502, "Could not read both GitHub revisions. Check repository access and retry.") from exc
 
 
-benchmark_service = BenchmarkService()
+def measure_pull_request(pr: PullRequest) -> dict:
+    base_sha, head_sha, before, after = fetch_benchmark_inputs(pr)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", str(Path(__file__).with_name("benchmark_worker.py"))],
+            input=json.dumps([before, after]), capture_output=True, text=True, timeout=20, check=True,
+        )
+        base_ms, head_ms, base_mb, head_mb = json.loads(proc.stdout)
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(422, "The benchmark exceeded the measurement time limit.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise HTTPException(422, "The runtime could not parse Python source from both commits.") from exc
+
+    latency_change = round((head_ms / base_ms - 1) * 100, 2)
+    memory_change = round((head_mb / base_mb - 1) * 100, 2)
+    regression = latency_change > 10 or memory_change > 12
+    verdict = "regression" if regression else "improved" if latency_change < -5 else "stable"
+    return {
+        "base_sha": base_sha,
+        "head_sha": head_sha,
+        "base_latency_ms": base_ms,
+        "pr_latency_ms": head_ms,
+        "latency_change_pct": latency_change,
+        "base_memory_mb": base_mb,
+        "pr_memory_mb": head_mb,
+        "memory_change_pct": memory_change,
+        "regression_detected": regression,
+        "summary_verdict": verdict,
+        "test_cases_count": len(before),
+        "suites": [{
+            "name": "Python AST parsing",
+            "base_ms": base_ms,
+            "pr_ms": head_ms,
+            "delta_pct": latency_change,
+            "memory_mb": head_mb,
+            "status": "regression" if regression else "passed",
+        }],
+    }

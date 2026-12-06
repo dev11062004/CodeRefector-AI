@@ -80,7 +80,7 @@ def test_rag_retriever_context_generation():
     assert "SEC003" in context
 
 
-def test_rag_api_endpoints():
+def test_rag_api_endpoints(client):
     """Verify HTTP endpoints for RAG."""
     # Status endpoint
     res_status = client.get("/api/v1/rag/status")

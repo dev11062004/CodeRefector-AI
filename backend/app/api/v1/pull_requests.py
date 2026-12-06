@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, User
 from app.core.config import DEMO_REPO, DEMO_USERNAME
-from app.core.security import security_bearer, verify_api_token, verify_repository_write
+from app.core.security import repository_access, security_bearer, verify_api_token, verify_repository_write
 from app.core.jwt import get_optional_current_user, get_current_user
 from app.services.orchestrator import review_orchestrator
 from app.services.github_service import github_for_repository
@@ -29,9 +29,9 @@ class ForceMergePayload(BaseModel):
 
 
 @router.get("/repos/{repo_id}/pulls", dependencies=[Depends(verify_api_token)])
-def list_pull_requests(repo_id: int, db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+def list_pull_requests(repo_id: int, db: Session = Depends(get_db), access=Depends(repository_access)) -> List[Dict[str, Any]]:
     """List pull requests for a given repository."""
-    repo = db.query(Repository).filter(Repository.id == repo_id).first()
+    repo = db.query(Repository).filter(Repository.id == repo_id, access).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
 
@@ -119,9 +119,10 @@ def create_pull_request(
 @router.get("/pulls/{pr_id}", dependencies=[Depends(verify_api_token)])
 def get_pull_request(
     pr_id: int, db: Session = Depends(get_db), current_user: Optional[User] = Depends(get_optional_current_user),
+    access=Depends(repository_access),
 ) -> Dict[str, Any]:
     """Get full details of a PR including its latest review run and findings."""
-    pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
+    pr = db.query(PullRequest).join(PullRequest.repository).filter(PullRequest.id == pr_id, access).first()
     if not pr:
         raise HTTPException(status_code=404, detail="Pull request not found")
 
@@ -233,9 +234,9 @@ def trigger_re_review(
 
 
 @router.get("/pulls/{pr_id}/auto-merge", dependencies=[Depends(verify_api_token)])
-def get_auto_merge_status(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_auto_merge_status(pr_id: int, db: Session = Depends(get_db), access=Depends(repository_access)) -> Dict[str, Any]:
     """Get the auto-merge quality gate checklist for a pull request."""
-    pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
+    pr = db.query(PullRequest).join(PullRequest.repository).filter(PullRequest.id == pr_id, access).first()
     if not pr:
         raise HTTPException(status_code=404, detail="Pull request not found")
     return auto_merge_service.get_eligibility_status(pr.id, db)

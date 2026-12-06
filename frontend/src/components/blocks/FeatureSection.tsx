@@ -30,9 +30,9 @@ const features = [
     icon: <BrainCircuit className="w-6 h-6" />,
   },
   {
-    title: 'Sandboxed Performance Profiler',
+    title: 'PR Parsing Benchmarks',
     description:
-      'Measures base vs. PR execution latency (ms) and peak RSS memory (MB) to flag performance regressions pre-merge.',
+      'Compares Python AST parsing time and memory allocations for the same changed files at the base and head commits.',
     icon: <Gauge className="w-6 h-6" />,
   },
   {

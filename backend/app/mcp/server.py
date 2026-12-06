@@ -2,12 +2,32 @@ import sys
 import argparse
 import asyncio
 import logging
+from urllib.parse import urlsplit
 from mcp.server.mcpserver import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
+from app.core.config import settings
 from app.mcp.tools import register_tools
 from app.mcp.resources import register_resources
 from app.mcp.prompts import register_prompts
 
 logger = logging.getLogger("coderefactor.mcp")
+
+
+def mcp_transport_security() -> TransportSecuritySettings:
+    public_url = settings.MCP_PUBLIC_URL or (
+        f"https://{settings.RENDER_EXTERNAL_HOSTNAME}" if settings.RENDER_EXTERNAL_HOSTNAME
+        else settings.GITHUB_OAUTH_CALLBACK_URL
+    )
+    public_host = urlsplit(public_url)
+    hosts = ["localhost:*", "127.0.0.1:*", "[::1]:*", "localhost", "127.0.0.1", "[::1]"]
+    origins = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"]
+    if public_host.scheme == "https" and public_host.netloc and not public_host.username:
+        hosts.append(public_host.netloc)
+        origins.append(f"https://{public_host.netloc}")
+    frontend = urlsplit(settings.FRONTEND_URL)
+    if frontend.scheme == "https" and frontend.netloc and not frontend.username:
+        origins.append(f"https://{frontend.netloc}")
+    return TransportSecuritySettings(allowed_hosts=hosts, allowed_origins=origins)
 
 
 def create_mcp_server() -> MCPServer:

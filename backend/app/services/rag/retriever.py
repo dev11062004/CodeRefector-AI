@@ -23,6 +23,7 @@ class RAGRetriever:
         findings: List[FindingResult],
         repo_id: Optional[int] = None,
         max_tokens_approx: int = 1500,
+        repo_name: str = "",
     ) -> str:
         """
         Builds grounded RAG prompt context for a list of static findings.
@@ -63,7 +64,8 @@ class RAGRetriever:
                 n_results=2,
                 filter_rule_id=rule_id,
                 filter_repo_id=repo_id,
-            )
+                allowed_repo_keys={f"{repo_id}:{repo_name}"},
+            ) if repo_id is not None and repo_name else []
 
             if history_matches:
                 context_sections.append(f"##### Past Resolutions for {rule_id} in this Codebase:")
@@ -90,6 +92,7 @@ class RAGRetriever:
         n_results: int = 5,
         collection_type: str = "all",  # "rules", "history", or "all"
         repo_id: Optional[int] = None,
+        allowed_repo_keys: Optional[set[str]] = None,
     ) -> Dict[str, Any]:
         """
         General semantic search across rules and historical review findings.
@@ -106,7 +109,7 @@ class RAGRetriever:
 
         if collection_type in ("history", "all"):
             results["historical_findings"] = vector_store.query_historical_findings(
-                query, n_results=n_results, filter_repo_id=repo_id
+                query, n_results=n_results, filter_repo_id=repo_id, allowed_repo_keys=allowed_repo_keys,
             )
 
         return results

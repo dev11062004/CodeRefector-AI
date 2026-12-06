@@ -372,7 +372,7 @@ describe('ChatDeck v1.0.0 Naked UI/UX Integration Suite', () => {
     expect(screen.getByText('SEC001')).toBeInTheDocument();
     expect(screen.queryByText('BUG003')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Sandboxed Benchmarks & Memory/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Python Parsing Benchmark/i }));
     expect(await screen.findByText('No Benchmark Telemetry Yet')).toBeInTheDocument();
   });
 

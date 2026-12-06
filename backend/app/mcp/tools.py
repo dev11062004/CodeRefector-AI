@@ -1,6 +1,6 @@
 import logging
 from typing import Any, Dict, List, Optional
-from sqlalchemy import func
+from sqlalchemy import func, true
 from contextlib import contextmanager
 from app.db.session import SessionLocal
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, BenchmarkRun
@@ -9,6 +9,9 @@ from app.services.rag.retriever import rag_retriever
 from app.services.rag.knowledge_base import RULE_KNOWLEDGE_BASE
 from app.services.ai import get_ai_service
 from app.services.analyzer.base import FindingResult
+from app.mcp.access import mcp_repository_access
+from app.core.security import history_repository_keys
+from app.services.benchmark_service import BENCHMARK_METHOD
 
 logger = logging.getLogger("coderefactor.mcp.tools")
 
@@ -54,11 +57,17 @@ def register_tools(server: Any) -> None:
         collection: str = "all",
         repo_id: Optional[int] = None,
     ) -> Dict[str, Any]:
+        access = mcp_repository_access.get()
+        allowed_keys = None
+        if access is not None:
+            with get_session() as db:
+                allowed_keys = history_repository_keys(db, access)
         return rag_retriever.semantic_search(
             query=query,
             n_results=top_k,
             collection_type=collection,
             repo_id=repo_id,
+            allowed_repo_keys=allowed_keys,
         )
 
     @server.tool(
@@ -95,7 +104,8 @@ def register_tools(server: Any) -> None:
         repo_name: Optional[str] = None
     ) -> Dict[str, Any]:
         with get_session() as db:
-            query = db.query(Repository)
+            access = mcp_repository_access.get()
+            query = db.query(Repository).filter(access if access is not None else true())
             if repo_id:
                 repo = query.filter(Repository.id == repo_id).first()
             elif repo_name:
@@ -104,7 +114,7 @@ def register_tools(server: Any) -> None:
                 repo = query.first()
 
             if not repo:
-                all_repos = [r.full_name for r in db.query(Repository).all()]
+                all_repos = [r.full_name for r in query.all()]
                 return {
                     "error": "Repository not found",
                     "available_repositories": all_repos
@@ -169,7 +179,10 @@ def register_tools(server: Any) -> None:
     )
     def get_pr_findings(pr_id: int) -> Dict[str, Any]:
         with get_session() as db:
-            pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
+            access = mcp_repository_access.get()
+            pr = db.query(PullRequest).join(PullRequest.repository).filter(
+                PullRequest.id == pr_id, access if access is not None else true(),
+            ).first()
             if not pr:
                 return {"error": f"Pull Request ID {pr_id} not found."}
 
@@ -182,7 +195,8 @@ def register_tools(server: Any) -> None:
 
             latest_benchmark = (
                 db.query(BenchmarkRun)
-                .filter(BenchmarkRun.pr_id == pr.id)
+                .filter(BenchmarkRun.pr_id == pr.id, BenchmarkRun.commit_sha == pr.head_sha,
+                        BenchmarkRun.benchmark_details["method"].as_string() == BENCHMARK_METHOD)
                 .order_by(BenchmarkRun.id.desc())
                 .first()
             )
@@ -283,10 +297,16 @@ def register_tools(server: Any) -> None:
         description="Get runtime latency (ms), peak memory (MB), and performance regression verdict for a Pull Request."
     )
     def get_benchmark_metrics(pr_id: int) -> Dict[str, Any]:
-        with SessionLocal() as db:
+        with get_session() as db:
+            access = mcp_repository_access.get()
             bench = (
                 db.query(BenchmarkRun)
-                .filter(BenchmarkRun.pr_id == pr_id)
+                .join(BenchmarkRun.pull_request).join(PullRequest.repository)
+                .filter(
+                    BenchmarkRun.pr_id == pr_id, access if access is not None else true(),
+                    BenchmarkRun.commit_sha == PullRequest.head_sha,
+                    BenchmarkRun.benchmark_details["method"].as_string() == BENCHMARK_METHOD,
+                )
                 .order_by(BenchmarkRun.id.desc())
                 .first()
             )
@@ -295,6 +315,9 @@ def register_tools(server: Any) -> None:
 
             return {
                 "pr_id": pr_id,
+                "method": BENCHMARK_METHOD,
+                "base_sha": bench.benchmark_details["base_sha"],
+                "head_sha": bench.commit_sha,
                 "status": bench.status,
                 "base_latency_ms": bench.base_latency_ms,
                 "pr_latency_ms": bench.pr_latency_ms,
@@ -302,7 +325,6 @@ def register_tools(server: Any) -> None:
                 "base_memory_mb": bench.base_memory_mb,
                 "pr_memory_mb": bench.pr_memory_mb,
                 "memory_change_pct": bench.memory_change_pct,
-                "cpu_usage_pct": bench.cpu_usage_pct,
                 "test_cases_count": bench.test_cases_count,
                 "regression_detected": bench.regression_detected,
                 "summary_verdict": bench.summary_verdict,

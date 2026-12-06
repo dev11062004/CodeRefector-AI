@@ -53,7 +53,8 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
         <Gauge className="w-12 h-12 text-muted-foreground mx-auto mb-3 animate-pulse" />
         <h3 className="text-base font-semibold text-foreground">No Benchmark Telemetry Yet</h3>
         <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 mb-5">
-          Execute isolated sandboxed runtime profiling to measure execution latency, memory footprint, and detect regressions before merging.
+          {readOnly ? 'Benchmarks are available on tracked pull requests with changed Python files.'
+            : 'Measure AST parsing time and peak Python allocations on the same changed files at the base and head commits.'}
         </p>
         {error && (
           <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl text-xs text-rose-600 dark:text-rose-400">
@@ -80,16 +81,15 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
     base_memory_mb,
     pr_memory_mb,
     memory_change_pct,
-    cpu_usage_pct,
     regression_detected,
     suites,
   } = benchmark;
 
-  const maxLatency = Math.max(base_latency_ms, pr_latency_ms, 1);
+  const maxLatency = Math.max(base_latency_ms, pr_latency_ms, Number.EPSILON);
   const baseLatWidth = Math.round((base_latency_ms / maxLatency) * 100);
   const prLatWidth = Math.round((pr_latency_ms / maxLatency) * 100);
 
-  const maxMemory = Math.max(base_memory_mb, pr_memory_mb, 1);
+  const maxMemory = Math.max(base_memory_mb, pr_memory_mb, Number.EPSILON);
   const baseMemWidth = Math.round((base_memory_mb / maxMemory) * 100);
   const prMemWidth = Math.round((pr_memory_mb / maxMemory) * 100);
 
@@ -102,15 +102,14 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
             <div className="flex items-center gap-2.5">
               <Zap className="w-5 h-5 text-amber-500" />
               <h2 className="text-base font-bold text-neutral-900 dark:text-white">
-                Sandboxed Performance &amp; Memory Profiler
+                Python AST Parsing Benchmark
               </h2>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Isolated execution comparison between base branch and PR commit (
+              Base {benchmark.base_sha?.slice(0, 8)} and head{' '}
               <code className="text-violet-600 dark:text-violet-300 font-mono">
                 {(benchmark.commit_sha || '').substring(0, 8)}
               </code>
-              )
             </p>
           </div>
 
@@ -128,7 +127,7 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-500/10 border border-violet-500/30 text-violet-700 dark:text-violet-300">
                 <CheckCircle2 className="w-4 h-4 text-violet-500" />
-                Performance Stable
+                Parsing Stable
               </span>
             )}
 
@@ -207,7 +206,7 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
               <div className="flex items-center gap-2">
                 <HardDrive className="w-4 h-4 text-indigo-500" />
                 <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 uppercase tracking-wide">
-                  Peak Memory (RSS)
+                  Peak Python Allocations
                 </span>
               </div>
               <span
@@ -257,29 +256,29 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-emerald-500" />
                 <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 uppercase tracking-wide">
-                  Container Runtime
+                  Measurement scope
                 </span>
               </div>
               <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                Isolated
+                AST parsing
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 mt-2">
               <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-2.5 text-center">
                 <span className="text-[10px] text-neutral-500 dark:text-neutral-400 block uppercase font-medium">
-                  Avg CPU
+                    Samples
                 </span>
                 <span className="text-sm font-bold text-neutral-900 dark:text-neutral-100 font-mono">
-                  {cpu_usage_pct}%
+                    15 per commit
                 </span>
               </div>
               <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-2.5 text-center">
                 <span className="text-[10px] text-neutral-500 dark:text-neutral-400 block uppercase font-medium">
-                  Test Cases
+                    Compared files
                 </span>
                 <span className="text-sm font-bold text-neutral-900 dark:text-neutral-100 font-mono">
-                  {benchmark.test_cases_count} Suites
+                    {benchmark.test_cases_count}
                 </span>
               </div>
             </div>
@@ -303,7 +302,7 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
                   <th className="py-2.5 px-3">Base Latency</th>
                   <th className="py-2.5 px-3">PR Latency</th>
                   <th className="py-2.5 px-3">Variance</th>
-                  <th className="py-2.5 px-3">Memory (RSS)</th>
+                  <th className="py-2.5 px-3">Python allocations</th>
                   <th className="py-2.5 px-3 text-right">Status</th>
                 </tr>
               </thead>

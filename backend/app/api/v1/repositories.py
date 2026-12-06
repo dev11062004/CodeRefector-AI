@@ -2,11 +2,10 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from app.db.session import get_db
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, User
-from app.core.config import DEMO_REPO, DEMO_USERNAME
-from app.core.security import security_bearer, verify_api_token, verify_repository_write
+from app.core.security import repository_access, security_bearer, verify_api_token, verify_repository_write
 from app.core.jwt import get_optional_current_user, get_current_user
 from app.services.github_service import github_for_repository
 
@@ -15,18 +14,10 @@ router = APIRouter(prefix="/repos", tags=["Repositories"])
 
 @router.get("", dependencies=[Depends(verify_api_token)])
 def list_repositories(
-    current_user: Optional[User] = Depends(get_optional_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db), access=Depends(repository_access),
 ) -> List[Dict[str, Any]]:
     """List tracked repositories. If user is authenticated, only returns repositories tracked by that user."""
-    query = db.query(Repository)
-    if current_user and current_user.username == DEMO_USERNAME:
-        query = query.filter(Repository.full_name == DEMO_REPO, Repository.user_id == current_user.id)
-    elif current_user:
-        # Show repositories tracked by this user as well as shared/demo repositories
-        query = query.filter(or_(Repository.user_id == current_user.id, Repository.user_id.is_(None)))
-
-    repos = query.order_by(Repository.full_name.asc()).all()
+    repos = db.query(Repository).filter(access).order_by(Repository.full_name.asc()).all()
     results = []
 
     for r in repos:
@@ -54,9 +45,9 @@ def list_repositories(
 
 
 @router.get("/{repo_id}", dependencies=[Depends(verify_api_token)])
-def get_repository(repo_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_repository(repo_id: int, db: Session = Depends(get_db), access=Depends(repository_access)) -> Dict[str, Any]:
     """Get repository details by ID."""
-    repo = db.query(Repository).filter(Repository.id == repo_id).first()
+    repo = db.query(Repository).filter(Repository.id == repo_id, access).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
 
@@ -92,9 +83,9 @@ def delete_repository(
 
 
 @router.get("/{repo_id}/stats", dependencies=[Depends(verify_api_token)])
-def get_repository_stats(repo_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_repository_stats(repo_id: int, db: Session = Depends(get_db), access=Depends(repository_access)) -> Dict[str, Any]:
     """Get finding counts by severity and category for this repository (based on latest review run per PR)."""
-    repo = db.query(Repository).filter(Repository.id == repo_id).first()
+    repo = db.query(Repository).filter(Repository.id == repo_id, access).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
 

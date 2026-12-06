@@ -1,8 +1,10 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from app.core.security import verify_api_token
+from app.core.config import settings
+from app.core.security import history_repository_keys, is_dashboard_operator, repository_access, security_bearer, verify_api_token
 from app.db.session import get_db
 from app.services.rag.vector_store import vector_store
 from app.services.rag.retriever import rag_retriever
@@ -30,7 +32,9 @@ def get_rag_status() -> Dict[str, Any]:
 
 
 @router.post("/query", dependencies=[Depends(verify_api_token)])
-def query_rag_knowledge(payload: RAGQueryPayload) -> Dict[str, Any]:
+def query_rag_knowledge(
+    payload: RAGQueryPayload, db: Session = Depends(get_db), access=Depends(repository_access),
+) -> Dict[str, Any]:
     """
     Perform semantic search across rule documentation and historical findings.
     Used by developer assistants and the knowledge base explorer.
@@ -40,6 +44,7 @@ def query_rag_knowledge(payload: RAGQueryPayload) -> Dict[str, Any]:
         n_results=payload.limit,
         collection_type=payload.collection_type,
         repo_id=payload.repo_id,
+        allowed_repo_keys=history_repository_keys(db, access),
     )
     return {
         "query": payload.query,
@@ -49,11 +54,15 @@ def query_rag_knowledge(payload: RAGQueryPayload) -> Dict[str, Any]:
 
 
 @router.post("/reindex", dependencies=[Depends(verify_api_token)])
-def reindex_rag_data(db: Session = Depends(get_db)) -> Dict[str, Any]:
+def reindex_rag_data(
+    db: Session = Depends(get_db), credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
+) -> Dict[str, Any]:
     """
     Re-seed rule knowledge base and re-index all historical database findings
     into the vector store.
     """
+    if settings.ENVIRONMENT != "development" and not is_dashboard_operator(credentials):
+        raise HTTPException(status_code=403, detail="Repository reindexing requires an operator token.")
     rules_count = rag_indexer.refresh_rule_knowledge()
     history_count = rag_indexer.reindex_all_findings(db)
 
@@ -86,6 +95,8 @@ def get_similar_findings(
     file_path: Optional[str] = Query(None, description="Optional file path context"),
     limit: int = Query(3, ge=1, le=10),
     repo_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    access=Depends(repository_access),
 ) -> List[Dict[str, Any]]:
     """
     Find similar historical findings and remediation suggestions for a specific rule.
@@ -97,5 +108,6 @@ def get_similar_findings(
         n_results=limit,
         filter_rule_id=rule_id,
         filter_repo_id=repo_id,
+        allowed_repo_keys=history_repository_keys(db, access),
     )
     return matches

@@ -1,13 +1,23 @@
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from app.mcp.server import mcp_server
+from app.mcp.access import mcp_repository_access
+from app.core.security import repository_access
 
 logger = logging.getLogger("coderefactor.api.mcp")
 
-router = APIRouter(prefix="/mcp", tags=["Model Context Protocol (MCP)"])
+async def set_mcp_scope(access=Depends(repository_access)):
+    token = mcp_repository_access.set(access)
+    try:
+        yield
+    finally:
+        mcp_repository_access.reset(token)
+
+
+router = APIRouter(prefix="/mcp", tags=["Model Context Protocol (MCP)"], dependencies=[Depends(set_mcp_scope)])
 
 
 class ToolExecuteRequest(BaseModel):

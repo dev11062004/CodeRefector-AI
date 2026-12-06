@@ -145,8 +145,8 @@ export const api = {
   },
 
   // Performance Benchmarking
-  getPRBenchmarks(prId: number): Promise<BenchmarkRun> {
-    return fetchJSON<BenchmarkRun>(`/pulls/${prId}/benchmarks`);
+  getPRBenchmarks(prId: number): Promise<BenchmarkRun | null> {
+    return fetchJSON<BenchmarkRun | null>(`/pulls/${prId}/benchmarks`);
   },
 
   runPRBenchmark(prId: number): Promise<BenchmarkRun & { message?: string }> {

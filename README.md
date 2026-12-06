@@ -88,7 +88,7 @@ An automated code review, static analysis, and sandboxed runtime performance pro
 - **Deduplication Engine**:
   - SHA256 content hashing prevents redundant review comments upon PR re-synchronize events.
 - **Performance & Memory Benchmarking Sandbox**:
-  - Isolated runtime profiling measuring base branch vs. PR branch execution latency (ms) and peak memory consumption (MB RSS).
+  - Benchmarks measure Python AST parsing time and peak Python allocations on changed files present in both exact commits. Repo source is parsed as data. Earlier calculated baselines are excluded from current results and trends.
   - Automatic regression detection flags performance degradations (>10% latency or >15% memory increases).
   - Granular micro-benchmark suite tables and historical benchmark trajectory charts.
 - **Quality Trends & Analytics Dashboard**:
@@ -201,6 +201,10 @@ Sign in with GitHub, open a pull request in a repository your account tracks, an
 Open a tracked pull request and select **Review Replay** after two reviews have completed. Choose any two of the 30 most recent completed runs. Replay compares stored findings by rule, path, and normalized message. It preserves a uniquely matched observation across line changes, isolates ambiguous groups, and shows changes in severity. Reruns of the same commit also match on line number, so differences highlight review output changes. A finding that disappears still needs verification before calling it fixed.
 
 The public sample uses the same comparison engine and synthetic observations. Start with the default cross-commit comparison, then select **Compare same-commit reruns** to see the severity change on the same code revision.
+
+### Hosted MCP transport
+
+Render supplies the public hostname for the SSE transport. For a custom HTTPS domain, set `MCP_PUBLIC_URL` to that backend origin. The configured frontend origin and loopback development origins are accepted. Rule tools work on the public connection. Repository tools use the account scope from the client's bearer token, or the configured operator token for server-wide access.
 
 ---
 

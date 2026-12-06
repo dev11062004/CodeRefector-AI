@@ -1,7 +1,7 @@
 import logging
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from app.db.models import Finding, ReviewRun, PullRequest
+from app.db.models import Finding, ReviewRun, PullRequest, Repository
 from app.services.rag.vector_store import vector_store
 
 logger = logging.getLogger(__name__)
@@ -42,6 +42,7 @@ class RAGIndexer:
                     category=f.category,
                     repo_id=repo_id,
                     pr_number=pr_number,
+                    repo_name=pr.repository.full_name if pr else "",
                 )
                 indexed_count += 1
             except Exception as e:
@@ -56,14 +57,15 @@ class RAGIndexer:
         into the RAG vector store. Useful on startup or manual refresh.
         """
         findings = (
-            db.query(Finding, PullRequest.repo_id, PullRequest.pr_number)
+            db.query(Finding, PullRequest.repo_id, PullRequest.pr_number, Repository.full_name)
             .join(ReviewRun, Finding.review_run_id == ReviewRun.id)
             .join(PullRequest, ReviewRun.pr_id == PullRequest.id)
+            .join(PullRequest.repository)
             .all()
         )
 
         count = 0
-        for f, repo_id, pr_num in findings:
+        for f, repo_id, pr_num, repo_name in findings:
             try:
                 vector_store.index_finding(
                     finding_id=f.id,
@@ -75,6 +77,7 @@ class RAGIndexer:
                     category=f.category,
                     repo_id=repo_id,
                     pr_number=pr_num,
+                    repo_name=repo_name,
                 )
                 count += 1
             except Exception as e:

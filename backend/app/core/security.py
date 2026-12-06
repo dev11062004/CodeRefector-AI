@@ -1,12 +1,38 @@
 import hmac
 import hashlib
 from typing import Optional
-from fastapi import HTTPException, Security, status
+from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.core.config import DEMO_REPO, DEMO_USERNAME, settings
+from app.core.jwt import get_optional_current_user
 from app.db.models import Repository, User
+from sqlalchemy import false, or_, true
 
 security_bearer = HTTPBearer(auto_error=False)
+
+
+def is_dashboard_operator(credentials: Optional[HTTPAuthorizationCredentials]) -> bool:
+    return bool(settings.DASHBOARD_API_TOKEN and credentials and hmac.compare_digest(
+        credentials.credentials.encode(), settings.DASHBOARD_API_TOKEN.encode(),
+    ))
+
+
+def repository_access(
+    user: Optional[User] = Depends(get_optional_current_user),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
+):
+    if is_dashboard_operator(credentials):
+        return true()
+    if user and user.username == DEMO_USERNAME:
+        return (Repository.full_name == DEMO_REPO) & (Repository.user_id == user.id)
+    owned = Repository.user_id == user.id if user else false()
+    if settings.ENVIRONMENT == "development":
+        return or_(owned, Repository.user_id.is_(None))
+    return owned
+
+
+def history_repository_keys(db, access) -> set[str]:
+    return {f"{repo.id}:{repo.full_name}" for repo in db.query(Repository.id, Repository.full_name).filter(access)}
 
 
 def verify_repository_write(
@@ -16,9 +42,7 @@ def verify_repository_write(
         raise HTTPException(status_code=403, detail="The demo workspace is read-only.")
     if user and repository.user_id == user.id:
         return
-    if settings.DASHBOARD_API_TOKEN and credentials and hmac.compare_digest(
-        credentials.credentials.encode(), settings.DASHBOARD_API_TOKEN.encode(),
-    ):
+    if is_dashboard_operator(credentials):
         return
     if settings.ENVIRONMENT == "development" and repository.user_id is None:
         return

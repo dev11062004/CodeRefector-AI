@@ -101,6 +101,7 @@ class ReviewOrchestrator:
                 rag_context = rag_retriever.retrieve_context_for_findings(
                     findings=static_findings,
                     repo_id=repo.id,
+                    repo_name=repo.full_name,
                 )
                 if rag_context:
                     logger.info("Successfully retrieved RAG context for review.")

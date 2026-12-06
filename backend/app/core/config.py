@@ -2,6 +2,9 @@ import os
 from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEMO_USERNAME = "demo-developer"
+DEMO_REPO = "coderefactor-demo/example"
+
 
 class Settings(BaseSettings):
     """Application configuration loaded from environment or .env file."""
@@ -37,6 +40,7 @@ class Settings(BaseSettings):
     # GitHub OAuth Application (for Login with GitHub)
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_OAUTH_CALLBACK_URL: str = ""
     WEBHOOK_PUBLIC_URL: str = ""  # e.g. Smee or ngrok URL for automated webhook creation
 
     # RAG (Retrieval-Augmented Generation) Configuration

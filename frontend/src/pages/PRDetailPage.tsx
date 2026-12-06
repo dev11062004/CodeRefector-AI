@@ -5,6 +5,7 @@ import { PullRequestDetail, BenchmarkRun } from '../types';
 import { PRStatusBadge } from '../components/PRStatusBadge';
 import { FindingCard } from '../components/FindingCard';
 import { AutoMergeGateCard } from '../components/AutoMergeGateCard';
+import { PRAttachments } from '../components/PRAttachments';
 import { BenchmarkComparisonCard } from '../components/benchmarks/BenchmarkComparisonCard';
 import {
   ArrowLeft,
@@ -32,6 +33,8 @@ export const PRDetailPage: React.FC = () => {
   const [benchmark, setBenchmark] = useState<BenchmarkRun | null>(null);
   const [loading, setLoading] = useState(true);
   const [reRunning, setReRunning] = useState(false);
+  const [reviewRequestedAfter, setReviewRequestedAfter] = useState<number | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'findings' | 'benchmarks'>('findings');
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
@@ -58,42 +61,50 @@ export const PRDetailPage: React.FC = () => {
   }, [id]);
 
   useEffect(() => {
-    if (!pr || pr.latest_review?.status !== 'in_progress') {
-      if (reRunning) setReRunning(false);
-      return;
-    }
-
-    const interval = setInterval(async () => {
+    const reviewing = pr?.latest_review?.status === 'in_progress';
+    if (pr?.id !== id || (!reviewing && reviewRequestedAfter === null)) return;
+    let canceled = false;
+    let timeout: ReturnType<typeof setTimeout>;
+    const checkReview = async () => {
       try {
         const data = await api.getPullRequest(id);
+        if (canceled) return;
         setPr(data);
-        if (data.latest_review?.status !== 'in_progress') {
-          clearInterval(interval);
+        const run = data.latest_review;
+        if (run && run.id > (reviewRequestedAfter ?? 0) && ['completed', 'failed'].includes(run.status)) {
+          setReviewRequestedAfter(null);
           setReRunning(false);
+          return;
         }
       } catch {
-        clearInterval(interval);
-        setReRunning(false);
+        if (canceled) return;
       }
-    }, 2000);
+      if (!canceled) timeout = setTimeout(checkReview, 2000);
+    };
+    timeout = setTimeout(checkReview, 1000);
+    const limit = setTimeout(() => {
+      canceled = true;
+      clearTimeout(timeout);
+      setReviewRequestedAfter(null);
+      setReRunning(false);
+      setReviewError('The review is still pending. Reload to check for the latest result.');
+    }, 120_000);
 
-    return () => clearInterval(interval);
-  }, [id, pr?.latest_review?.status, reRunning]);
+    return () => {
+      canceled = true;
+      clearTimeout(timeout);
+      clearTimeout(limit);
+    };
+  }, [id, pr?.id, pr?.latest_review?.status === 'in_progress', reviewRequestedAfter]);
 
   const handleReReview = async () => {
+    setReviewError(null);
     try {
       setReRunning(true);
       await api.triggerReReview(id);
-      setTimeout(async () => {
-        try {
-          const data = await api.getPullRequest(id);
-          setPr(data);
-        } catch {
-          // no-op
-        }
-      }, 500);
+      setReviewRequestedAfter(pr?.latest_review?.id ?? 0);
     } catch (err: any) {
-      setError(`Error triggering review: ${err.message}`);
+      setReviewError(err.message || 'Could not start a new review.');
       setReRunning(false);
     }
   };
@@ -196,26 +207,34 @@ export const PRDetailPage: React.FC = () => {
             </div>
           </div>
 
+          {pr.is_demo ? <Badge variant="secondary" size="sm">Sample pull request</Badge> : (
           <div className="flex items-center gap-3 self-start lg:self-auto">
             <Button
               variant="primary"
               size="md"
               onClick={handleReReview}
-              loading={reRunning}
+              loading={reRunning || pr.latest_review?.status === 'in_progress'}
               className="rounded-full px-5"
               icon={<RefreshCw className="w-3.5 h-3.5" />}
             >
-              {reRunning ? 'Reviewing...' : 'Re-Run Review'}
+              {reRunning || pr.latest_review?.status === 'in_progress' ? 'Reviewing...' : 'Re-Run Review'}
             </Button>
           </div>
+          )}
         </div>
+        {reviewError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{reviewError}</p>}
       </Card>
+
+      {pr.can_manage_attachments && (
+        <div className="mt-6"><PRAttachments key={pr.id} prId={pr.id} /></div>
+      )}
 
       {/* Auto-Merge Quality Gate & Force Merge */}
       <div className="mt-6">
         <AutoMergeGateCard
           key={pr.id}
           prId={pr.id}
+          readOnly={pr.is_demo}
           initialGateStatus={pr.auto_merge_gate}
           status={pr.status}
           mergedAt={pr.merged_at}
@@ -251,6 +270,7 @@ export const PRDetailPage: React.FC = () => {
           <BenchmarkComparisonCard
             key={pr.id}
             prId={pr.id}
+            readOnly={pr.is_demo}
             initialBenchmark={benchmark}
             onBenchmarkUpdated={(updated) => setBenchmark(updated)}
           />

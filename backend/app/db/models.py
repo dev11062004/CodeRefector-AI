@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import (
     Integer,
     BigInteger,
+    LargeBinary,
     Float,
     Boolean,
     JSON,
@@ -87,6 +88,24 @@ class PullRequest(Base):
     posted_comments: Mapped[List["PostedComment"]] = relationship(
         "PostedComment", back_populates="pull_request", cascade="all, delete-orphan"
     )
+    attachments: Mapped[List["PRAttachment"]] = relationship(cascade="all, delete-orphan")
+
+
+class PRAttachment(Base):
+    __tablename__ = "pr_attachments"
+    __table_args__ = (
+        UniqueConstraint("pr_id", "slot", name="uq_pr_attachment_slot"),
+        UniqueConstraint("pr_id", "digest", name="uq_pr_attachment_digest"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pr_id: Mapped[int] = mapped_column(ForeignKey("pull_requests.id", ondelete="CASCADE"))
+    slot: Mapped[int] = mapped_column(Integer)
+    filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(32))
+    digest: Mapped[str] = mapped_column(String(64))
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
 
 
 class ReviewRun(Base):

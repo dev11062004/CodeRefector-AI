@@ -10,18 +10,17 @@ import {
   BenchmarkRun,
   BenchmarkTrendsData,
   AutoMergeGateStatus,
+  PRAttachment,
 } from '../types';
 
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL || ''}/api/v1`;
+const API_BASE = `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')}/api/v1`;
 
-async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T> {
+async function requestAPI(endpoint: string, options?: RequestInit): Promise<Response> {
   const token = localStorage.getItem('AUTH_TOKEN') || localStorage.getItem('DASHBOARD_API_TOKEN');
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(options?.headers as Record<string, string>),
-  };
+  const headers = new Headers(options?.headers);
+  if (options?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -37,9 +36,17 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
     } catch (e) {
       // no-op
     }
-    throw new Error(`API Error (${response.status}): ${errorDetail}`);
+    throw new Error(typeof errorDetail === 'string' && errorDetail ? errorDetail : `API request failed (${response.status}).`);
   }
 
+  return response;
+}
+
+async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const response = await requestAPI(endpoint, options);
+  if (!response.headers.get('Content-Type')?.includes('application/json')) {
+    throw new Error('The API returned an unexpected response. Check the backend URL.');
+  }
   return response.json();
 }
 
@@ -64,6 +71,31 @@ export const api = {
 
   getPullRequest(prId: number): Promise<PullRequestDetail> {
     return fetchJSON<PullRequestDetail>(`/pulls/${prId}`);
+  },
+
+  listAttachments(prId: number, signal?: AbortSignal): Promise<PRAttachment[]> {
+    return fetchJSON(`/pulls/${prId}/attachments`, { signal });
+  },
+
+  uploadAttachment(prId: number, file: File): Promise<PRAttachment> {
+    return fetchJSON(`/pulls/${prId}/attachments`, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type, 'X-Image-Filename': encodeURIComponent(file.name) },
+      body: file,
+    });
+  },
+
+  async getAttachment(prId: number, attachmentId: number, signal: AbortSignal): Promise<Blob> {
+    const response = await requestAPI(`/pulls/${prId}/attachments/${attachmentId}`, { signal });
+    if (!response.headers.get('Content-Type')?.startsWith('image/')) {
+      throw new Error('The API did not return an image.');
+    }
+    return response.blob();
+  },
+
+  async deleteAttachment(prId: number, attachmentId: number): Promise<void> {
+    const response = await requestAPI(`/pulls/${prId}/attachments/${attachmentId}`, { method: 'DELETE' });
+    if (response.status !== 204) throw new Error('The API did not confirm the deletion.');
   },
 
   triggerReReview(prId: number): Promise<{ status: string; message: string }> {

@@ -18,6 +18,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
   const [autoWebhook, setAutoWebhook] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -28,11 +29,12 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
   const loadUserRepos = async () => {
     try {
       setLoading(true);
-      setError(null);
+      setListError(null);
       const data = await api.getUserGitHubRepos();
       setRepos(data);
-    } catch (e: any) {
-      console.warn('Could not load user GitHub repos:', e);
+    } catch (err) {
+      setRepos([]);
+      setListError(err instanceof Error ? err.message : 'Could not load your GitHub repositories.');
     } finally {
       setLoading(false);
     }
@@ -69,7 +71,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div role="dialog" aria-modal="true" aria-labelledby="track-repository-title" className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Modal Header */}
         <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50">
           <div className="flex items-center gap-2.5">
@@ -77,7 +79,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
               <FolderGit2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-neutral-900 dark:text-white">Track a Repository</h3>
+              <h3 id="track-repository-title" className="text-base font-bold text-neutral-900 dark:text-white">Track a Repository</h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Enable automated AST rule checking &amp; Groq AI reviews.
               </p>
@@ -85,6 +87,7 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
           </div>
           <button
             onClick={onClose}
+            aria-label="Close repository picker"
             className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -169,6 +172,11 @@ export const TrackRepoModal: React.FC<TrackRepoModalProps> = ({ isOpen, onClose,
               {loading && repos.length === 0 ? (
                 <div className="py-6 text-center text-xs text-neutral-500 dark:text-neutral-400">
                   Loading your GitHub repositories...
+                </div>
+              ) : listError ? (
+                <div className="space-y-2 py-3 text-xs">
+                  <p role="alert" className="text-rose-700 dark:text-rose-300">{listError}</p>
+                  <Button size="sm" variant="secondary" onClick={loadUserRepos}>Retry loading repositories</Button>
                 </div>
               ) : filteredRepos.length === 0 ? (
                 <div className="py-6 text-center text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-950/60 rounded-xl border border-neutral-200 dark:border-neutral-800">

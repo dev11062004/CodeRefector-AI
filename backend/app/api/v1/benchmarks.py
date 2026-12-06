@@ -1,10 +1,11 @@
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db.models import Repository, PullRequest, BenchmarkRun, User
-from app.core.security import verify_api_token
+from app.core.security import security_bearer, verify_api_token, verify_repository_write
 from app.core.jwt import get_optional_current_user
 from app.services.benchmark_service import benchmark_service
 
@@ -73,11 +74,15 @@ def get_pr_benchmarks(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, An
 
 
 @router.post("/pulls/{pr_id}/benchmarks/run", dependencies=[Depends(verify_api_token)])
-def run_pr_benchmark(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def run_pr_benchmark(
+    pr_id: int, db: Session = Depends(get_db), current_user: Optional[User] = Depends(get_optional_current_user),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
+) -> Dict[str, Any]:
     """Trigger a sandboxed benchmark run measuring execution latency and memory usage."""
     pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
     if not pr:
         raise HTTPException(status_code=404, detail="Pull Request not found")
+    verify_repository_write(pr.repository, current_user, credentials)
 
     data = generate_benchmark_suite(pr.pr_number, pr.head_sha)
     benchmark = BenchmarkRun(

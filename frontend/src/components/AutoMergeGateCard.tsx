@@ -23,6 +23,7 @@ interface AutoMergeGateCardProps {
   mergedBy?: string | null;
   mergeCommitSha?: string | null;
   onMergedSuccess?: () => void;
+  readOnly?: boolean;
 }
 
 export const AutoMergeGateCard: React.FC<AutoMergeGateCardProps> = ({
@@ -33,6 +34,7 @@ export const AutoMergeGateCard: React.FC<AutoMergeGateCardProps> = ({
   mergedBy,
   mergeCommitSha,
   onMergedSuccess,
+  readOnly,
 }) => {
   const [gate, setGate] = useState<AutoMergeGateStatus | undefined>(initialGateStatus);
   const [toggling, setToggling] = useState(false);
@@ -182,7 +184,7 @@ export const AutoMergeGateCard: React.FC<AutoMergeGateCardProps> = ({
             <button
               type="button"
               onClick={handleToggleAutoMerge}
-              disabled={toggling}
+              disabled={toggling || readOnly}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                 autoMergeEnabled
                   ? 'bg-primary text-primary-foreground border-transparent hover:opacity-90'
@@ -201,6 +203,7 @@ export const AutoMergeGateCard: React.FC<AutoMergeGateCardProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setShowForceModal(true)}
+              disabled={readOnly}
               className="border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 hover:border-amber-500/60"
               icon={<Zap className="w-3.5 h-3.5 text-amber-500" />}
             >

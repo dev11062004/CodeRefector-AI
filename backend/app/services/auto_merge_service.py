@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 from app.db.models import PullRequest, Repository, ReviewRun, Finding, User
-from app.services.github_service import github_service
+from app.services.github_service import github_for_repository
 
 logger = logging.getLogger(__name__)
 
@@ -95,22 +95,6 @@ class AutoMergeService:
             "merge_commit_sha": pr.merge_commit_sha,
         }
 
-    def _get_github_client(self, pr: PullRequest, db: Session):
-        from app.services.github_service import GitHubService, github_service
-        token = None
-        repo = pr.repository
-        if repo and repo.user_id:
-            repo_owner = db.query(User).filter(User.id == repo.user_id).first()
-            if repo_owner and repo_owner.github_access_token:
-                token = repo_owner.github_access_token
-        if not token and pr.author:
-            pr_author_user = db.query(User).filter(User.username == pr.author).first()
-            if pr_author_user and pr_author_user.github_access_token:
-                token = pr_author_user.github_access_token
-        if token:
-            return GitHubService(token=token)
-        return github_service
-
     def evaluate_and_merge(
         self,
         pr_id: int,
@@ -166,7 +150,7 @@ class AutoMergeService:
             f"- AST Static Analysis and RAG review passed."
         )
 
-        gh_client = self._get_github_client(pr, db)
+        gh_client = github_for_repository(repo)
         success, message_or_sha = gh_client.merge_pull_request(
             owner=owner,
             repo=repo_name,
@@ -200,7 +184,7 @@ class AutoMergeService:
             f"*Merged into `{repo.default_branch}` via `{merge_method}` commit `{message_or_sha[:8] if len(message_or_sha) >= 8 else message_or_sha}`.*"
         )
         try:
-            github_service.post_pr_summary_comment(
+            gh_client.post_pr_summary_comment(
                 owner=owner,
                 repo=repo_name,
                 pull_number=pr.pr_number,
@@ -258,7 +242,7 @@ class AutoMergeService:
             f"Reason: {override_note}"
         )
 
-        gh_client = self._get_github_client(pr, db)
+        gh_client = github_for_repository(repo)
         success, message_or_sha = gh_client.merge_pull_request(
             owner=owner,
             repo=repo_name,
@@ -289,7 +273,7 @@ class AutoMergeService:
             f"- **Merge Method**: `{merge_method}` (SHA: `{message_or_sha[:8] if len(message_or_sha) >= 8 else message_or_sha}`)"
         )
         try:
-            github_service.post_pr_summary_comment(
+            gh_client.post_pr_summary_comment(
                 owner=owner,
                 repo=repo_name,
                 pull_number=pr.pr_number,

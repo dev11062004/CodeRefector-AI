@@ -16,7 +16,7 @@ import { DeploymentPlansSection } from '../components/blocks/DeploymentPlansSect
 import { FaqSection } from '../components/blocks/FaqSection';
 
 export const LandingPage: React.FC = () => {
-  const { loginWithGitHub, loginDemo } = useAuth();
+  const { loginWithGitHub, loginDemo, signInStatus } = useAuth();
   const [deckTab, setDeckTab] = useState<'review' | 'rules' | 'benchmarks' | 'mcp'>('review');
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -178,7 +178,7 @@ export const LandingPage: React.FC = () => {
           </Reveal>
 
           <Reveal delay={200} className="my-6 mb-12 flex flex-wrap items-center justify-center gap-4">
-            <ShimmerButton onClick={loginDemo} className="text-sm font-medium h-11 px-6">
+            <ShimmerButton onClick={loginDemo} disabled={!!signInStatus} className="text-sm font-medium h-11 px-6">
               <Sparkles className="w-4 h-4" />
               <span>Try Instant Demo</span>
             </ShimmerButton>
@@ -187,6 +187,7 @@ export const LandingPage: React.FC = () => {
               variant="outline"
               size="lg"
               onClick={loginWithGitHub}
+              disabled={!!signInStatus}
               className="rounded-full h-11 px-5 text-sm font-medium"
               icon={<Github className="w-4 h-4" />}
             >

@@ -35,9 +35,9 @@ def test_orchestrator_pipeline_execution(db_session):
     mock_file_content = 'eval("malicious")\n'
 
     with patch("app.services.orchestrator.SessionLocal", return_value=db_session), \
-         patch("app.services.orchestrator.github_service.get_pr_diff", return_value=mock_diff), \
-         patch("app.services.orchestrator.github_service.get_pr_files", return_value=mock_files), \
-         patch("app.services.orchestrator.github_service.get_file_content", return_value=mock_file_content):
+         patch("app.services.github_service.github_service.get_pr_diff", return_value=mock_diff), \
+         patch("app.services.github_service.github_service.get_pr_files", return_value=mock_files), \
+         patch("app.services.github_service.github_service.get_file_content", return_value=mock_file_content):
 
         review_run_id = review_orchestrator.process_pr_review(pr_id=target_pr_id)
         assert review_run_id is not None

@@ -4,8 +4,8 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from sqlalchemy.orm import Session
-from app.core.config import settings
-from app.db.models import PostedComment
+from app.core.config import DEMO_USERNAME, settings
+from app.db.models import PostedComment, Repository
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +14,7 @@ class GitHubService:
     """Client for GitHub REST API v3 / v4 interactions."""
 
     def __init__(self, token: Optional[str] = None):
-        self.token = token or settings.GITHUB_TOKEN
+        self.token = settings.GITHUB_TOKEN if token is None else token
         self.base_url = "https://api.github.com"
 
     def _headers(self, accept: str = "application/vnd.github.v3+json") -> Dict[str, str]:
@@ -276,6 +276,8 @@ class GitHubService:
         Returns (success: bool, message_or_sha: str)
         """
         if not self.token:
+            if settings.ENVIRONMENT != "development":
+                return False, "A GitHub credential is required to merge this pull request."
             logger.info(f"[Dry Run] Auto-merge simulated for {owner}/{repo} PR #{pull_number}.")
             return True, f"dry-run-merge-sha-{pull_number}"
 
@@ -306,3 +308,11 @@ class GitHubService:
 
 
 github_service = GitHubService()
+
+
+def github_for_repository(repo: Repository) -> GitHubService:
+    if repo.user_id is None:
+        return github_service
+    user = repo.user
+    token = user.github_access_token if user and user.username != DEMO_USERNAME else None
+    return GitHubService(token=token or "")

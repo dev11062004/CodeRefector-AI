@@ -18,12 +18,14 @@ interface BenchmarkComparisonCardProps {
   prId: number;
   initialBenchmark?: BenchmarkRun | null;
   onBenchmarkUpdated?: (newBenchmark: BenchmarkRun) => void;
+  readOnly?: boolean;
 }
 
 export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = ({
   prId,
   initialBenchmark,
   onBenchmarkUpdated,
+  readOnly,
 }) => {
   const [benchmark, setBenchmark] = useState<BenchmarkRun | null>(initialBenchmark || null);
   const [loading, setLoading] = useState(false);
@@ -61,7 +63,7 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
         <button
           type="button"
           onClick={handleRunBenchmark}
-          disabled={loading}
+          disabled={loading || readOnly}
           className="inline-flex items-center gap-2 px-5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-full shadow-sm transition-all disabled:opacity-50 cursor-pointer"
         >
           {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
@@ -132,7 +134,7 @@ export const BenchmarkComparisonCard: React.FC<BenchmarkComparisonCardProps> = (
 
             <button
               onClick={handleRunBenchmark}
-              disabled={loading}
+              disabled={loading || readOnly}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 text-xs font-semibold rounded-xl transition-all disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-violet-500' : ''}`} />

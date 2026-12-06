@@ -37,7 +37,7 @@ export const FaqSection: React.FC = () => {
       icon: Lock,
       title: 'Can recruiters or professors test everything without configuring GitHub OAuth?',
       content:
-        'Yes. Click "Try Instant Demo" to sign in immediately with demo credentials and explore repositories, pull requests, findings, analytics charts, RAG search, and the interactive MCP Playground.',
+        'Click "Try Instant Demo" to sign in immediately and explore a sample pull request review, analytics, the rule knowledge base, and the MCP Playground. Sign in with GitHub to track repositories and attach screenshots.',
     },
   ];
 

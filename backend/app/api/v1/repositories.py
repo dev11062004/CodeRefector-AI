@@ -1,11 +1,14 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from app.db.session import get_db
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, User
-from app.core.security import verify_api_token
+from app.core.config import DEMO_REPO, DEMO_USERNAME
+from app.core.security import security_bearer, verify_api_token, verify_repository_write
 from app.core.jwt import get_optional_current_user, get_current_user
+from app.services.github_service import github_for_repository
 
 router = APIRouter(prefix="/repos", tags=["Repositories"])
 
@@ -17,7 +20,9 @@ def list_repositories(
 ) -> List[Dict[str, Any]]:
     """List tracked repositories. If user is authenticated, only returns repositories tracked by that user."""
     query = db.query(Repository)
-    if current_user:
+    if current_user and current_user.username == DEMO_USERNAME:
+        query = query.filter(Repository.full_name == DEMO_REPO, Repository.user_id == current_user.id)
+    elif current_user:
         # Show repositories tracked by this user as well as shared/demo repositories
         query = query.filter(or_(Repository.user_id == current_user.id, Repository.user_id.is_(None)))
 
@@ -77,9 +82,7 @@ def delete_repository(
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
 
-    # If repo has owner, only owner can delete
-    if repo.user_id and repo.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to delete this repository")
+    verify_repository_write(repo, current_user)
 
     name = repo.full_name
     db.delete(repo)
@@ -141,24 +144,20 @@ def get_repository_stats(repo_id: int, db: Session = Depends(get_db)) -> Dict[st
 
 
 @router.post("/{repo_id}/sync", dependencies=[Depends(verify_api_token)])
-def sync_repository_prs(repo_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def sync_repository_prs(
+    repo_id: int, db: Session = Depends(get_db), current_user: Optional[User] = Depends(get_optional_current_user),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
+) -> Dict[str, Any]:
     """Fetch open pull requests from GitHub and trigger reviews for any unreviewed or updated PRs."""
-    import os
     import httpx
     from app.services.orchestrator import ReviewOrchestrator
-
-    from app.core.config import settings
 
     repo = db.query(Repository).filter(Repository.id == repo_id).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
+    verify_repository_write(repo, current_user, credentials)
 
-    token = None
-    if repo.user_id:
-        repo_owner = db.query(User).filter(User.id == repo.user_id).first()
-        if repo_owner and repo_owner.github_access_token:
-            token = repo_owner.github_access_token
-    token = token or settings.GITHUB_TOKEN
+    token = github_for_repository(repo).token
 
     headers = {
         "Accept": "application/vnd.github.v3+json",
@@ -170,10 +169,6 @@ def sync_repository_prs(repo_id: int, db: Session = Depends(get_db)) -> Dict[str
     try:
         with httpx.Client(timeout=15.0) as client:
             resp = client.get(f"https://api.github.com/repos/{repo.full_name}/pulls?state=open", headers=headers)
-            # If user-specific token expired or lacks permission, fall back to system GITHUB_TOKEN
-            if resp.status_code == 401 and settings.GITHUB_TOKEN and token != settings.GITHUB_TOKEN:
-                headers["Authorization"] = f"Bearer {settings.GITHUB_TOKEN}"
-                resp = client.get(f"https://api.github.com/repos/{repo.full_name}/pulls?state=open", headers=headers)
             if resp.status_code != 200:
                 raise HTTPException(status_code=resp.status_code, detail=f"GitHub API error: {resp.text}")
             prs_data = resp.json()

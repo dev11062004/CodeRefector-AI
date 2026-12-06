@@ -6,7 +6,7 @@ from app.db.session import SessionLocal
 from app.db.models import PullRequest, Repository, ReviewRun, Finding
 from app.services.analyzer import analyzer_registry, FindingResult
 from app.services.ai import get_ai_service
-from app.services.github_service import github_service
+from app.services.github_service import github_for_repository
 from app.services.rag.retriever import rag_retriever
 from app.services.rag.indexer import rag_indexer
 from app.services.auto_merge_service import auto_merge_service
@@ -51,8 +51,11 @@ class ReviewOrchestrator:
 
             # 2. Fetch changed files and diff
             owner, repo_name = repo.full_name.split("/", 1) if "/" in repo.full_name else ("", repo.full_name)
+            github_service = github_for_repository(repo)
             diff_text = github_service.get_pr_diff(owner, repo_name, pr.pr_number)
             changed_files = github_service.get_pr_files(owner, repo_name, pr.pr_number)
+            if repo.user_id is not None and not changed_files:
+                raise RuntimeError("Could not load changed files from GitHub. Check the repository connection and try again.")
 
             # 3. Run Static Analysis on changed files
             static_findings: List[FindingResult] = []
@@ -193,15 +196,16 @@ class ReviewOrchestrator:
             db.commit()
 
             # 8. Evaluate Auto-Merge criteria (Strict zero-tolerance: Critical, High, Med, Low must all be 0)
-            try:
-                merge_outcome = auto_merge_service.evaluate_and_merge(
-                    pr_id=pr.id,
-                    review_run_id=review_run.id,
-                    db=db,
-                )
-                logger.info(f"Auto-merge evaluation for PR #{pr.pr_number}: {merge_outcome.get('action')}")
-            except Exception as e:
-                logger.warning(f"Auto-merge evaluation skipped due to error: {e}")
+            if diff_text and changed_files:
+                try:
+                    merge_outcome = auto_merge_service.evaluate_and_merge(
+                        pr_id=pr.id,
+                        review_run_id=review_run.id,
+                        db=db,
+                    )
+                    logger.info(f"Auto-merge evaluation for PR #{pr.pr_number}: {merge_outcome.get('action')}")
+                except Exception as e:
+                    logger.warning(f"Auto-merge evaluation skipped due to error: {e}")
 
             logger.info(f"Review run #{review_run.id} completed successfully.")
             return review_run.id

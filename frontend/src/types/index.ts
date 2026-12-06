@@ -83,8 +83,16 @@ export interface AutoMergeGateStatus {
   merge_commit_sha: string | null;
 }
 
+export interface PRAttachment {
+  id: number;
+  filename: string;
+  media_type: string;
+}
+
 export interface PullRequestDetail {
   id: number;
+  can_manage_attachments?: boolean;
+  is_demo?: boolean;
   repo_id: number;
   repo_name: string;
   pr_number: number;
@@ -112,6 +120,7 @@ export interface User {
   name: string | null;
   avatar_url: string | null;
   has_github_token: boolean;
+  is_demo?: boolean;
   tracked_repos_count: number;
 }
 

@@ -145,6 +145,7 @@ JWT_SECRET=coderefactor-jwt-secret-key-development
 FRONTEND_URL=http://localhost:5173
 GITHUB_CLIENT_ID=your_github_client_id_here
 GITHUB_CLIENT_SECRET=your_github_client_secret_here
+GITHUB_OAUTH_CALLBACK_URL=http://localhost:8000/api/v1/auth/github/callback
 ```
 
 *(Note: If `GROQ_API_KEY` is omitted, the service gracefully runs in deterministic mock mode for local offline testing).*
@@ -183,6 +184,16 @@ npm run dev
 ```
 
 The dashboard will open at `http://localhost:5173`.
+
+### GitHub sign-in on Vercel and Render
+
+Create a GitHub OAuth App for the deployment. Set the Vercel site as the app's homepage and register the backend's public HTTPS URL followed by `/api/v1/auth/github/callback` as the authorization callback. Use that same callback in Render's `GITHUB_OAUTH_CALLBACK_URL`. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JWT_SECRET`, and `FRONTEND_URL` on the backend. Set `VITE_API_BASE_URL` to the backend origin in Vercel and redeploy the frontend after changing it. Keep the OAuth client secret on the backend.
+
+**Try Instant Demo** opens a shared sample review without GitHub credentials. Connect GitHub to track your own repositories and run live reviews.
+
+### Pull request screenshots
+
+Sign in with GitHub, open a pull request in a repository your account tracks, and use **Screenshots** to upload, view, or remove an image. The dashboard accepts PNG, JPEG, and WebP images up to 5 MB and 16 megapixels, with eight attachments per pull request. The images are stored in the application database and are available to the tracking account. Use a persistent database for a hosted deployment so attachments and review history survive redeploys.
 
 ---
 

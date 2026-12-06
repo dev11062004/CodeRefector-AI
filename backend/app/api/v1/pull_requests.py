@@ -1,12 +1,15 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db.models import Repository, PullRequest, ReviewRun, Finding, User
-from app.core.security import verify_api_token
+from app.core.config import DEMO_REPO, DEMO_USERNAME
+from app.core.security import security_bearer, verify_api_token, verify_repository_write
 from app.core.jwt import get_optional_current_user, get_current_user
 from app.services.orchestrator import review_orchestrator
+from app.services.github_service import github_for_repository
 from app.services.auto_merge_service import auto_merge_service
 
 router = APIRouter(tags=["Pull Requests"])
@@ -72,12 +75,15 @@ def create_pull_request(
     repo_id: int,
     payload: CreatePRPayload,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
 ) -> Dict[str, Any]:
     """Manually register a PR and trigger review (useful for local dev/testing)."""
     repo = db.query(Repository).filter(Repository.id == repo_id).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
+    verify_repository_write(repo, current_user, credentials)
 
     pr = db.query(PullRequest).filter(
         PullRequest.repo_id == repo_id,
@@ -111,7 +117,9 @@ def create_pull_request(
 
 
 @router.get("/pulls/{pr_id}", dependencies=[Depends(verify_api_token)])
-def get_pull_request(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_pull_request(
+    pr_id: int, db: Session = Depends(get_db), current_user: Optional[User] = Depends(get_optional_current_user),
+) -> Dict[str, Any]:
     """Get full details of a PR including its latest review run and findings."""
     pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
     if not pr:
@@ -138,6 +146,8 @@ def get_pull_request(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any
 
     return {
         "id": pr.id,
+        "is_demo": repo.full_name == DEMO_REPO,
+        "can_manage_attachments": bool(current_user and repo.user_id == current_user.id and current_user.username != DEMO_USERNAME),
         "repo_id": pr.repo_id,
         "repo_name": repo.full_name,
         "pr_number": pr.pr_number,
@@ -171,29 +181,20 @@ def get_pull_request(pr_id: int, db: Session = Depends(get_db)) -> Dict[str, Any
 def trigger_re_review(
     pr_id: int,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
 ) -> Dict[str, Any]:
     """Manually re-trigger a review for an existing PR, automatically fetching latest commits from GitHub."""
-    import os
     import httpx
 
     pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
     if not pr:
         raise HTTPException(status_code=404, detail="Pull request not found")
 
-    from app.core.config import settings
-
     repo = pr.repository
-    token = None
-    if repo and repo.user_id:
-        u = db.query(User).filter(User.id == repo.user_id).first()
-        if u and u.github_access_token:
-            token = u.github_access_token
-    if not token and pr.author:
-        u = db.query(User).filter(User.username == pr.author).first()
-        if u and u.github_access_token:
-            token = u.github_access_token
-    token = token or settings.GITHUB_TOKEN
+    verify_repository_write(repo, current_user, credentials)
+    token = github_for_repository(repo).token
 
     if repo and token:
         try:
@@ -204,9 +205,6 @@ def trigger_re_review(
             }
             with httpx.Client(timeout=10.0) as client:
                 res = client.get(f"https://api.github.com/repos/{repo.full_name}/pulls/{pr.pr_number}", headers=headers)
-                if res.status_code == 401 and settings.GITHUB_TOKEN and token != settings.GITHUB_TOKEN:
-                    headers["Authorization"] = f"Bearer {settings.GITHUB_TOKEN}"
-                    res = client.get(f"https://api.github.com/repos/{repo.full_name}/pulls/{pr.pr_number}", headers=headers)
                 if res.status_code == 200:
                     data = res.json()
                     new_head = data.get("head", {}).get("sha")
@@ -251,6 +249,7 @@ def toggle_auto_merge(
     pr = db.query(PullRequest).filter(PullRequest.id == pr_id).first()
     if not pr:
         raise HTTPException(status_code=404, detail="Pull request not found")
+    verify_repository_write(pr.repository, current_user)
     pr.auto_merge_enabled = not pr.auto_merge_enabled
     db.commit()
     return {
@@ -268,6 +267,10 @@ def force_merge_pr(
     db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
     """Force merge a PR, bypassing the 0-findings quality gate. Requires authenticated operator."""
+    pr = db.get(PullRequest, pr_id)
+    if not pr:
+        raise HTTPException(status_code=404, detail="Pull request not found")
+    verify_repository_write(pr.repository, current_user)
     reason = payload.reason if payload else None
     result = auto_merge_service.force_merge(pr_id=pr_id, db=db, user=current_user, reason=reason)
     if not result.get("success"):

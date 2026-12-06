@@ -9,6 +9,22 @@ import { PRListPage } from './pages/PRListPage';
 import { PRDetailPage } from './pages/PRDetailPage';
 import { RAGQueryPage } from './pages/RAGQueryPage';
 import { MCPHubPage } from './pages/MCPHubPage';
+import { Button } from './components/ui/Button';
+
+const SignInMessage: React.FC = () => {
+  const { user, signInStatus, signInMessage, dismissSignInMessage, loginDemo } = useAuth();
+  if (!signInMessage) return null;
+
+  return (
+    <aside className="fixed z-[60] top-20 inset-x-4 sm:left-auto sm:w-96 rounded-xl border border-border bg-card p-4 shadow-lg space-y-3">
+      <p role="alert" className="text-sm text-foreground">{signInMessage}</p>
+      <div className="flex gap-2">
+        {!user && <Button size="sm" onClick={loginDemo} loading={signInStatus === 'demo'}>Open demo</Button>}
+        <Button size="sm" variant="secondary" onClick={dismissSignInMessage}>Dismiss</Button>
+      </div>
+    </aside>
+  );
+};
 
 const ScrollToTop: React.FC = () => {
   const { pathname, hash } = useLocation();
@@ -61,6 +77,7 @@ export const App: React.FC = () => {
       <AuthProvider>
         <div className="min-h-screen bg-background text-foreground flex flex-col justify-between font-sans transition-colors">
           <Navbar />
+          <SignInMessage />
           <main className="flex-1">
             <Routes>
               <Route path="/" element={<RootRoute />} />

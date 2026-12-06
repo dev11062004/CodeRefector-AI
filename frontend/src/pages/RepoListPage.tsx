@@ -90,7 +90,7 @@ export const RepoListPage: React.FC = () => {
   }, [activeTab, selectedRepoId]);
 
   const handleOpenTrackModal = () => {
-    if (!user) {
+    if (!user || user.is_demo) {
       loginWithGitHub();
       return;
     }
@@ -129,7 +129,7 @@ export const RepoListPage: React.FC = () => {
               className="rounded-full px-4 h-9"
               icon={<Plus className="w-3.5 h-3.5" />}
             >
-              Track Repository
+              {user?.is_demo ? 'Connect GitHub' : 'Track Repository'}
             </Button>
 
             <Button
@@ -280,7 +280,7 @@ export const RepoListPage: React.FC = () => {
                 className="rounded-full"
                 icon={<Plus className="w-4 h-4" />}
               >
-                Track Your First Repository
+                {user?.is_demo ? 'Connect GitHub' : 'Track Your First Repository'}
               </Button>
             </Card>
           ) : (

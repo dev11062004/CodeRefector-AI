@@ -3,9 +3,28 @@ import hashlib
 from typing import Optional
 from fastapi import HTTPException, Security, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from app.core.config import settings
+from app.core.config import DEMO_REPO, DEMO_USERNAME, settings
+from app.db.models import Repository, User
 
 security_bearer = HTTPBearer(auto_error=False)
+
+
+def verify_repository_write(
+    repository: Repository, user: Optional[User], credentials: Optional[HTTPAuthorizationCredentials] = None,
+) -> None:
+    if repository.full_name == DEMO_REPO or (user and user.username == DEMO_USERNAME):
+        raise HTTPException(status_code=403, detail="The demo workspace is read-only.")
+    if user and repository.user_id == user.id:
+        return
+    if settings.DASHBOARD_API_TOKEN and credentials and hmac.compare_digest(
+        credentials.credentials.encode(), settings.DASHBOARD_API_TOKEN.encode(),
+    ):
+        return
+    if settings.ENVIRONMENT == "development" and repository.user_id is None:
+        return
+    if not user:
+        raise HTTPException(status_code=401, detail="Sign in with GitHub to make changes.")
+    raise HTTPException(status_code=403, detail="Only the tracking account can modify this repository.")
 
 
 def verify_github_signature(

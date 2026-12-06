@@ -17,16 +17,19 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Skeleton } from '../components/ui/Skeleton';
+import { useAuth } from '../context/AuthContext';
 
 export const PRListPage: React.FC = () => {
   const { repoId } = useParams<{ repoId: string }>();
   const id = Number(repoId);
+  const { user } = useAuth();
 
   const [prs, setPrs] = useState<PullRequestSummary[]>([]);
   const [stats, setStats] = useState<RepoStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const loadData = async () => {
     try {
@@ -48,10 +51,11 @@ export const PRListPage: React.FC = () => {
   const handleSyncAndRefresh = async () => {
     try {
       setSyncing(true);
-      await api.syncRepositoryPRs(id).catch((err) => {
-        console.warn('Sync failed:', err);
-      });
+      setSyncError(null);
+      await api.syncRepositoryPRs(id);
       await loadData();
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Could not sync this repository.');
     } finally {
       setSyncing(false);
     }
@@ -89,7 +93,7 @@ export const PRListPage: React.FC = () => {
             </p>
           </div>
 
-          <Button
+          {!user?.is_demo && <Button
             variant="primary"
             size="sm"
             onClick={handleSyncAndRefresh}
@@ -98,9 +102,10 @@ export const PRListPage: React.FC = () => {
             className="rounded-full px-4 h-9 self-start sm:self-auto"
           >
             {syncing ? 'Syncing GitHub...' : 'Sync & Refresh'}
-          </Button>
+          </Button>}
         </div>
       </div>
+      {syncError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{syncError}</p>}
 
       {/* Aggregate Stats Cards */}
       {stats && (

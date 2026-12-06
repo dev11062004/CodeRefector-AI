@@ -9,6 +9,7 @@ from app.api.v1.benchmarks import router as benchmarks_router
 from app.api.v1.rag import router as rag_router
 from app.api.v1.mcp import router as mcp_router
 from app.api.v1.attachments import router as attachments_router
+from app.api.v1.review_replay import router as review_replay_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
 
@@ -22,6 +23,7 @@ api_v1_router.include_router(benchmarks_router)
 api_v1_router.include_router(rag_router)
 api_v1_router.include_router(mcp_router)
 api_v1_router.include_router(attachments_router)
+api_v1_router.include_router(review_replay_router)
 
 __all__ = ["api_v1_router"]
 

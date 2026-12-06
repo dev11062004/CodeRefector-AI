@@ -11,6 +11,7 @@ import {
   BenchmarkTrendsData,
   AutoMergeGateStatus,
   PRAttachment,
+  ReviewReplayResult,
 } from '../types';
 
 const API_BASE = `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')}/api/v1`;
@@ -71,6 +72,12 @@ export const api = {
 
   getPullRequest(prId: number): Promise<PullRequestDetail> {
     return fetchJSON<PullRequestDetail>(`/pulls/${prId}`);
+  },
+
+  getReviewReplay(prId?: number, pair?: { before: number; after: number }, signal?: AbortSignal): Promise<ReviewReplayResult> {
+    const endpoint = prId === undefined ? '/review-replay/sample' : `/pulls/${prId}/review-replay`;
+    const query = pair ? `?before_id=${pair.before}&after_id=${pair.after}` : '';
+    return fetchJSON(endpoint + query, { signal });
   },
 
   listAttachments(prId: number, signal?: AbortSignal): Promise<PRAttachment[]> {

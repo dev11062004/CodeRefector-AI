@@ -101,6 +101,12 @@ export const RepoListPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-12 space-y-8">
+      {user?.is_demo && (
+        <Link to="/review-replay" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-5 py-4 text-sm hover:bg-muted">
+          <span><strong>Review Replay</strong> · Compare findings across commits and reruns.</span>
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+      )}
       {/* ChatDeck Clean Header Surface */}
       <div className="border border-border bg-muted/40 rounded-xl p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">

@@ -126,6 +126,7 @@ def get_pull_request(
         raise HTTPException(status_code=404, detail="Pull request not found")
 
     repo = pr.repository
+    can_access_review_tools = bool(current_user and repo.user_id == current_user.id and current_user.username != DEMO_USERNAME)
     reviews = db.query(ReviewRun).filter(ReviewRun.pr_id == pr.id).order_by(ReviewRun.id.desc()).all()
     latest_review = reviews[0] if reviews else None
 
@@ -147,7 +148,8 @@ def get_pull_request(
     return {
         "id": pr.id,
         "is_demo": repo.full_name == DEMO_REPO,
-        "can_manage_attachments": bool(current_user and repo.user_id == current_user.id and current_user.username != DEMO_USERNAME),
+        "can_manage_attachments": can_access_review_tools,
+        "can_compare_reviews": can_access_review_tools,
         "repo_id": pr.repo_id,
         "repo_name": repo.full_name,
         "pr_number": pr.pr_number,

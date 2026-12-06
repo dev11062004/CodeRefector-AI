@@ -83,6 +83,31 @@ export interface AutoMergeGateStatus {
   merge_commit_sha: string | null;
 }
 
+export interface ReplayObservation {
+  rule_id: string;
+  file_path: string;
+  line_number: number;
+  severity: string;
+  message: string;
+}
+
+export interface ReplayChange {
+  status: 'introduced' | 'absent' | 'retained' | 'ambiguous';
+  before: ReplayObservation[];
+  after: ReplayObservation[];
+}
+
+export interface ReviewReplayResult {
+  runs: { id: number; commit_sha: string; completed_at: string | null }[];
+  comparison: {
+    before_id: number;
+    after_id: number;
+    same_commit: boolean;
+    is_current_head: boolean;
+    changes: ReplayChange[];
+  } | null;
+}
+
 export interface PRAttachment {
   id: number;
   filename: string;
@@ -92,6 +117,7 @@ export interface PRAttachment {
 export interface PullRequestDetail {
   id: number;
   can_manage_attachments?: boolean;
+  can_compare_reviews?: boolean;
   is_demo?: boolean;
   repo_id: number;
   repo_name: string;

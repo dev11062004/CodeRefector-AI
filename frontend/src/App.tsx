@@ -10,6 +10,7 @@ import { PRDetailPage } from './pages/PRDetailPage';
 import { RAGQueryPage } from './pages/RAGQueryPage';
 import { MCPHubPage } from './pages/MCPHubPage';
 import { Button } from './components/ui/Button';
+import { ReviewReplay } from './components/ReviewReplay';
 
 const SignInMessage: React.FC = () => {
   const { user, signInStatus, signInMessage, dismissSignInMessage, loginDemo } = useAuth();
@@ -81,6 +82,17 @@ export const App: React.FC = () => {
           <main className="flex-1">
             <Routes>
               <Route path="/" element={<RootRoute />} />
+              <Route path="/review-replay" element={
+                <div className="mx-auto max-w-5xl space-y-5 px-4 pt-28 pb-12 sm:px-6">
+                  <div className="space-y-2">
+                    <h1 className="text-2xl font-bold sm:text-3xl">How did the review change?</h1>
+                    <p className="text-sm text-muted-foreground">
+                      Explore three sample reviews of a settings-page refactor, including two runs on the same commit.
+                    </p>
+                  </div>
+                  <ReviewReplay />
+                </div>
+              } />
               <Route
                 path="/dashboard"
                 element={

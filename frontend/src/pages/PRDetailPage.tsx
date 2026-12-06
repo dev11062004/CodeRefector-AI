@@ -6,6 +6,7 @@ import { PRStatusBadge } from '../components/PRStatusBadge';
 import { FindingCard } from '../components/FindingCard';
 import { AutoMergeGateCard } from '../components/AutoMergeGateCard';
 import { PRAttachments } from '../components/PRAttachments';
+import { ReviewReplay } from '../components/ReviewReplay';
 import { BenchmarkComparisonCard } from '../components/benchmarks/BenchmarkComparisonCard';
 import {
   ArrowLeft,
@@ -18,6 +19,7 @@ import {
   User as UserIcon,
   ShieldAlert,
   Gauge,
+  GitCompareArrows,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -35,7 +37,7 @@ export const PRDetailPage: React.FC = () => {
   const [reRunning, setReRunning] = useState(false);
   const [reviewRequestedAfter, setReviewRequestedAfter] = useState<number | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'findings' | 'benchmarks'>('findings');
+  const [activeTab, setActiveTab] = useState<'findings' | 'benchmarks' | 'replay'>('findings');
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
 
@@ -248,7 +250,7 @@ export const PRDetailPage: React.FC = () => {
       <div className="mt-8">
         <ToggleGroup
           value={activeTab}
-          onValueChange={(v) => setActiveTab(v as 'findings' | 'benchmarks')}
+          onValueChange={(v) => setActiveTab(v as typeof activeTab)}
         >
           <ToggleGroupItem value="findings">
             <ShieldAlert className="w-3.5 h-3.5" />
@@ -262,10 +264,18 @@ export const PRDetailPage: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
             )}
           </ToggleGroupItem>
+          {pr.can_compare_reviews && (
+            <ToggleGroupItem value="replay">
+              <GitCompareArrows className="w-3.5 h-3.5" />
+              <span>Review Replay</span>
+            </ToggleGroupItem>
+          )}
         </ToggleGroup>
       </div>
 
-      {activeTab === 'benchmarks' ? (
+      {activeTab === 'replay' && pr.can_compare_reviews ? (
+        <div className="mt-6"><ReviewReplay key={pr.id} prId={pr.id} /></div>
+      ) : activeTab === 'benchmarks' ? (
         <div className="mt-6">
           <BenchmarkComparisonCard
             key={pr.id}

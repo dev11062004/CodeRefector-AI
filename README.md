@@ -2,6 +2,7 @@
 
 > **Live Demo:** [https://code-refector-ai.vercel.app](https://code-refector-ai.vercel.app)  
 > Open the live app and click **"Try Instant Demo"** to explore repositories, PR reviews, AST findings, RAG semantic search, and the interactive MCP Hub immediately.
+> **Review Replay:** [Compare sample review runs](https://code-refector-ai.vercel.app/review-replay) without signing in.
 
 An automated code review, static analysis, and sandboxed runtime performance profiling platform designed to integrate seamlessly with GitHub Pull Requests. It combines AST-based static analysis rule checking (Python & JS/TS) with Groq Cloud LLM code reviews to post actionable, inline suggestions directly back to pull requests while preventing duplicate comments and profiling execution time & memory footprint.
 
@@ -194,6 +195,12 @@ Create a GitHub OAuth App for the deployment. Set the Vercel site as the app's h
 ### Pull request screenshots
 
 Sign in with GitHub, open a pull request in a repository your account tracks, and use **Screenshots** to upload, view, or remove an image. The dashboard accepts PNG, JPEG, and WebP images up to 5 MB and 16 megapixels, with eight attachments per pull request. The images are stored in the application database and are available to the tracking account. Use a persistent database for a hosted deployment so attachments and review history survive redeploys.
+
+### Review Replay
+
+Open a tracked pull request and select **Review Replay** after two reviews have completed. Choose any two of the 30 most recent completed runs. Replay compares stored findings by rule, path, and normalized message. It preserves a uniquely matched observation across line changes, isolates ambiguous groups, and shows changes in severity. Reruns of the same commit also match on line number, so differences highlight review output changes. A finding that disappears still needs verification before calling it fixed.
+
+The public sample uses the same comparison engine and synthetic observations. Start with the default cross-commit comparison, then select **Compare same-commit reruns** to see the severity change on the same code revision.
 
 ---
 

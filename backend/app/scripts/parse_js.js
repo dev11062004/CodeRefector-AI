@@ -144,6 +144,26 @@ function fallbackRegexAnalysis(code, filePath) {
         message: 'Avoid dynamic code execution via eval(), which introduces Remote Code Execution vulnerabilities.'
       });
     }
+    if (/\bnew\s+Function\s*\(|(?<![\w.])Function\s*\(/.test(line)) {
+      findings.push({
+        file_path: filePath,
+        line_number: lineNum,
+        severity: 'critical',
+        category: 'security',
+        rule_id: 'JS_SEC002',
+        message: 'Function constructor acts like eval() and allows arbitrary string code execution.'
+      });
+    }
+    if (/\bdocument\.write(?:ln)?\s*\(/.test(line)) {
+      findings.push({
+        file_path: filePath,
+        line_number: lineNum,
+        severity: 'high',
+        category: 'security',
+        rule_id: 'JS_SEC003',
+        message: 'document.write() bypasses DOM safety checks and facilitates Cross-Site Scripting (XSS).'
+      });
+    }
     if (/\bdebugger\b/.test(line)) {
       findings.push({
         file_path: filePath,

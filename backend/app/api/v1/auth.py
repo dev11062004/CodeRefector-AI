@@ -272,7 +272,7 @@ async def list_user_github_repos(
             gh_repos = res.json()
 
         # Get set of already tracked repo names
-        tracked_names = {r.full_name.lower() for r in db.query(Repository).all()}
+        tracked_names = {r.full_name.lower() for r in db.query(Repository).filter(Repository.user_id == user.id)}
 
         results = []
         for r in gh_repos:

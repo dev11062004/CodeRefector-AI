@@ -44,13 +44,16 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS for Vite React frontend
+# Configure CORS for the configured frontend only
+cors_origins = [settings.FRONTEND_URL.rstrip("/")]
+if settings.ENVIRONMENT == "development":
+    cors_origins += ["http://localhost:5173", "http://127.0.0.1:5173"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Adjust for production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=cors_origins,
+    allow_credentials=False,  # Auth uses Bearer tokens, not cookies
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Image-Filename"],
 )
 
 # Register API v1 routes

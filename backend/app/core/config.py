@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEMO_USERNAME = "demo-developer"
 DEMO_REPO = "coderefactor-demo/example"
+DEFAULT_JWT_SECRET = "coderefactor-jwt-secret-key-development"
 
 
 class Settings(BaseSettings):
@@ -34,7 +35,7 @@ class Settings(BaseSettings):
 
     # Security & Dashboard API
     DASHBOARD_API_TOKEN: Optional[str] = None
-    JWT_SECRET: str = "coderefactor-jwt-secret-key-development"
+    JWT_SECRET: str = DEFAULT_JWT_SECRET
     FRONTEND_URL: str = "http://localhost:5173"
     MCP_PUBLIC_URL: str = ""
     RENDER_EXTERNAL_HOSTNAME: str = ""
@@ -68,3 +69,8 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if settings.ENVIRONMENT != "development" and (
+    settings.JWT_SECRET == DEFAULT_JWT_SECRET or len(settings.JWT_SECRET) < 32
+):
+    raise RuntimeError("JWT_SECRET must be set to a unique value of at least 32 characters outside development.")

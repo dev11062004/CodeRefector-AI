@@ -76,6 +76,26 @@ class JavaScriptAnalyzer(LanguageAnalyzer):
                     message="Avoid dynamic code execution via eval(), which introduces Remote Code Execution vulnerabilities.",
                     code_snippet=line.strip(),
                 ))
+            if re.search(r"\bnew\s+Function\s*\(|(?<![\w.])Function\s*\(", line):
+                findings.append(FindingResult(
+                    file_path=file_path,
+                    line_number=line_no,
+                    rule_id="JS_SEC002",
+                    severity="critical",
+                    category="security",
+                    message="Avoid the Function constructor, which compiles strings to code like eval() and enables Remote Code Execution.",
+                    code_snippet=line.strip(),
+                ))
+            if re.search(r"\bdocument\.write(?:ln)?\s*\(", line):
+                findings.append(FindingResult(
+                    file_path=file_path,
+                    line_number=line_no,
+                    rule_id="JS_SEC003",
+                    severity="high",
+                    category="security",
+                    message="document.write() injects raw HTML and can lead to Cross-Site Scripting (XSS).",
+                    code_snippet=line.strip(),
+                ))
             if re.search(r"\bdebugger\b", line):
                 findings.append(FindingResult(
                     file_path=file_path,

@@ -314,6 +314,7 @@ pytest backend/tests/test_webhook_security.py -v
 
 - [Yug Buha](https://github.com/Yug23IT013)
 - [Dev Dadhania](https://github.com/dev11062004)
+- [Bhargav Gajera](https://github.com/Bhargavvv412)
 
 ---
 

@@ -59,7 +59,7 @@ export const DeploymentPlansSection: React.FC = () => {
         'Built-in TF-IDF + optional ChromaDB RAG',
         'stdio & SSE MCP server transports',
         'Automated AWS EC2 deployment script',
-        'Pytest (54 tests) & Vitest suites',
+        'Pytest (71 tests) & Vitest (16 tests) suites',
       ],
       cta: mode === 'selfhost' ? 'Launch Live Demo' : 'Start Free Demo',
       popular: false,
